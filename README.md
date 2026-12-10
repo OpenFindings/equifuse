@@ -10,11 +10,15 @@
 
 Backed by an **8-study, 5-dataset, 1,050-rollout empirical program** ([Paper 8: EquiFuse (`or:2026:ddb2ff7c`)](https://openfindings.org/papers/or:2026:ddb2ff7c) | [8-Study Flagship Monograph (`or:2026:898944d5`)](https://openfindings.org/papers/or:2026:898944d5)) by **Ada Mao ([dataclue.app](https://dataclue.app))** & **Google Gemini4 Neon**.
 
-![EquiFuse-Zero 15-Model Closed-Loop Leaderboard](assets/fig_equifuse_leaderboard.png)
+![EquiFuse-Zero Live MuJoCo Demo — Software Eye-in-Hand & Wrench Aux-Only](assets/equifuse_demo.gif)
+
+*Live MuJoCo 4.1 physics demonstration of `equifuse.CalibratedSoftWrist` (exact 3D FK -> 2D pinhole Software Eye-in-Hand crop from a single fixed camera) and `Wrench Aux-Only` contact-force supervision alongside verified 1,050-rollout frozen-`dinov2_vits14` closed-loop benchmark results.*
 
 ---
 
 ## Headline Results (`C8: EquiFuse-Zero`, Frozen `dinov2_vits14`)
+
+![EquiFuse-Zero 15-Model Closed-Loop Leaderboard](assets/fig_equifuse_leaderboard.png)
 
 Across **15 models (1,050 paired closed-loop MuJoCo rollouts)** plus **real humanoid/dexterous benchmarks** (`AgiBotWorld2026 G2` & `EgoSteer-RealWorld`):
 
