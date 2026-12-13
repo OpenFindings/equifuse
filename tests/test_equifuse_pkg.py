@@ -231,3 +231,63 @@ def test_auditor_arrays_npz_and_cli(tmp_path: Path, capsys: pytest.CaptureFixtur
     json_out = json.loads(capsys.readouterr().out)
     assert json_out["dataset_name"] == "demo_fixed_camera_robot"
     assert json_out["recommended_config"]["foveator"] == "calibrated"
+
+
+def test_v2_geometry_preserving_photometric_aug() -> None:
+    from equifuse import GeometryPreservingPhotometricAug
+
+    torch.manual_seed(0)
+    aug = GeometryPreservingPhotometricAug(p_rgb_perm=0.5, p_cutout=0.5)
+    img = torch.rand(4, 3, 32, 32)
+
+    # Train mode modifies pixel intensities while preserving shape and [0, 1] bounds
+    aug.train()
+    out_train = aug(img)
+    assert out_train.shape == img.shape
+    assert float(out_train.min()) >= 0.0 and float(out_train.max()) <= 1.0
+    assert not torch.allclose(out_train, img)
+
+    # Eval mode is exact identity
+    aug.eval()
+    out_eval = aug(img)
+    assert torch.equal(out_eval, img)
+
+    # Wrapper integration with photometric_aug=True
+    ef = EquiFuseWrapper(
+        EquiFuseConfig(state_dim=8, foveator="learned_1h", out_size=(24, 24), photometric_aug=True)
+    )
+    ef.train()
+    batch = {
+        "observation.images.top": torch.rand(2, 3, 32, 32),
+        "observation.state": torch.randn(2, 8),
+    }
+    res = ef.augment_batch(batch)
+    assert res["observation.images.soft_wrist"].shape == (2, 3, 24, 24)
+    assert not torch.allclose(res["observation.images.top"], batch["observation.images.top"])
+
+
+def test_paper10_stage0_quality_scorer_and_curation() -> None:
+    from equifuse import EpisodeQualityScore, curate_episodes_by_quality, score_episode_motion
+
+    T = 60
+    # Episode 0: purely static (0 cm displacement)
+    ep_static = np.zeros((T, 2, 3), dtype=np.float64)
+    # Episode 1: active large reaches (>= 15 cm per 1.6 s)
+    t = np.linspace(0.0, 1.0, T)[:, None]
+    ep_active = np.stack([np.hstack([0.6 * t, 0.2 * t, np.zeros_like(t)]), np.hstack([-0.5 * t, 0.3 * t, np.zeros_like(t)])], axis=1)
+    # Episode 2: moderate motion
+    ep_mid = 0.25 * ep_active
+
+    s_stat = score_episode_motion(ep_static, episode_idx=0)
+    s_act = score_episode_motion(ep_active, episode_idx=1)
+    assert isinstance(s_stat, EpisodeQualityScore)
+    assert s_stat.static_frac == 1.0 and s_stat.large_frac == 0.0
+    assert abs(s_stat.quality_score - (-0.75)) < 1e-6
+    assert s_act.large_frac > 0.9 and s_act.static_frac == 0.0
+    assert s_act.quality_score > s_stat.quality_score
+
+    curated = curate_episodes_by_quality([ep_static, ep_active, ep_mid, ep_static], top_fraction=0.25)
+    assert curated["selected_indices"] == [1]
+    assert curated["selected_large_frac"] > curated["raw_large_frac"]
+    assert curated["selected_static_frac"] < curated["raw_static_frac"]
+

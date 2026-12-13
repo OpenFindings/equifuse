@@ -234,6 +234,137 @@ def audit_episodes_arrays(
     )
 
 
+@dataclass
+class EpisodeQualityScore:
+    """Paper 10 Stage-0 motion quality score for a single manipulation episode."""
+
+    episode_idx: int
+    n_samples: int
+    duration_s: float
+    static_frac: float
+    large_frac: float
+    mean_disp_cm: float
+    quality_score: float
+
+
+def score_episode_motion(
+    ee_positions: np.ndarray,
+    *,
+    episode_idx: int = 0,
+    hz: float = 10.0,
+    horizon_s: float = 1.6,
+    static_thresh_m: float = 0.02,
+    large_thresh_m: float = 0.08,
+    static_penalty: float = 0.75,
+    stride: int = 2,
+) -> EpisodeQualityScore:
+    """Score a single episode using the Paper 10 Effective Scaling Law Stage-0 metric.
+
+    Computes 1.6 s horizon displacement per hand (camera frame or robot base frame):
+      - static frame: displacement < 2 cm (0.02 m)
+      - large-reach frame: displacement >= 8 cm (0.08 m)
+      - quality_score = large_frac - 0.75 * static_frac
+
+    Accepts ``(T, 3)`` (single-hand) or ``(T, H_hands, 3)`` (bimanual) arrays in meters.
+    """
+    arr = np.asarray(ee_positions, dtype=np.float64)
+    if arr.ndim == 2 and arr.shape[1] >= 3:
+        arr = arr[:, None, :3]
+    elif arr.ndim != 3 or arr.shape[2] < 3:
+        raise ValueError(f"Expected (T, 3) or (T, hands, 3) array, got {arr.shape}")
+    arr = arr[:, :, :3]
+    T = arr.shape[0]
+    horizon = max(1, int(round(horizon_s * hz)))
+    duration_s = float(T / max(hz, 1e-6))
+
+    if T <= horizon:
+        return EpisodeQualityScore(
+            episode_idx=episode_idx,
+            n_samples=0,
+            duration_s=duration_s,
+            static_frac=1.0,
+            large_frac=0.0,
+            mean_disp_cm=0.0,
+            quality_score=-float(static_penalty),
+        )
+
+    idx = np.arange(0, T - horizon, max(1, int(stride)))
+    disp = np.linalg.norm(arr[idx + horizon] - arr[idx], axis=-1).reshape(-1)
+    disp = disp[np.isfinite(disp)]
+    if disp.size == 0:
+        return EpisodeQualityScore(
+            episode_idx=episode_idx,
+            n_samples=0,
+            duration_s=duration_s,
+            static_frac=1.0,
+            large_frac=0.0,
+            mean_disp_cm=0.0,
+            quality_score=-float(static_penalty),
+        )
+
+    static_frac = float((disp < static_thresh_m).mean())
+    large_frac = float((disp >= large_thresh_m).mean())
+    mean_disp_cm = float(disp.mean() * 100.0)
+    q = float(large_frac - static_penalty * static_frac)
+    return EpisodeQualityScore(
+        episode_idx=episode_idx,
+        n_samples=int(disp.size),
+        duration_s=duration_s,
+        static_frac=static_frac,
+        large_frac=large_frac,
+        mean_disp_cm=mean_disp_cm,
+        quality_score=q,
+    )
+
+
+def curate_episodes_by_quality(
+    episodes: Sequence[np.ndarray],
+    *,
+    top_fraction: float = 0.25,
+    hz: float = 10.0,
+    horizon_s: float = 1.6,
+    static_thresh_m: float = 0.02,
+    large_thresh_m: float = 0.08,
+    static_penalty: float = 0.75,
+    stride: int = 2,
+) -> Dict[str, object]:
+    """Rank episodes by Stage-0 quality score and select the top active cohort (Paper 10).
+
+    Returns a dictionary containing:
+      - ``selected_indices``: indices of top-ranked episodes (highest ``quality_score`` first)
+      - ``scores``: list of ``EpisodeQualityScore`` for all episodes
+      - ``total_hours`` / ``selected_hours``: raw vs. curated active hours
+      - ``raw_static_frac`` / ``selected_static_frac``
+      - ``raw_large_frac`` / ``selected_large_frac``
+    """
+    scores = [
+        score_episode_motion(
+            ep,
+            episode_idx=i,
+            hz=hz,
+            horizon_s=horizon_s,
+            static_thresh_m=static_thresh_m,
+            large_thresh_m=large_thresh_m,
+            static_penalty=static_penalty,
+            stride=stride,
+        )
+        for i, ep in enumerate(episodes)
+    ]
+    ranked = sorted(scores, key=lambda s: s.quality_score, reverse=True)
+    k = max(1, int(round(len(ranked) * float(top_fraction)))) if ranked else 0
+    selected = ranked[:k]
+    return {
+        "selected_indices": [s.episode_idx for s in selected],
+        "scores": scores,
+        "total_hours": float(sum(s.duration_s for s in scores) / 3600.0),
+        "selected_hours": float(sum(s.duration_s for s in selected) / 3600.0),
+        "raw_static_frac": float(np.mean([s.static_frac for s in scores])) if scores else 0.0,
+        "selected_static_frac": float(np.mean([s.static_frac for s in selected])) if selected else 0.0,
+        "raw_large_frac": float(np.mean([s.large_frac for s in scores])) if scores else 0.0,
+        "selected_large_frac": float(np.mean([s.large_frac for s in selected])) if selected else 0.0,
+    }
+
+
 def audit_dataset(
     path: str | Path,
     *,

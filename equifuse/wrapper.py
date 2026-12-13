@@ -22,6 +22,7 @@ import torch.nn as nn
 
 from .causal import AuxModalityHead, CausalModalityRegularizer
 from .foveator import CalibratedSoftWrist, SpatialFoveator
+from .photometric import GeometryPreservingPhotometricAug
 
 
 @dataclass
@@ -66,9 +67,15 @@ class EquiFuseConfig:
     aux_finger_weight: float = 0.25
     strip_aux_inputs_from_batch: bool = True
 
+    # Invention 3 (v0.2.0 / Paper 9): Geometry-Preserving Photometric Augmentation (`V1-2k`)
+    # WARNING: Never combine with SpatialNorm (`V6`), GlobalDrop (`V2`), or StateNoise (`V3`).
+    photometric_aug: bool = False
+    p_rgb_perm: float = 0.30
+    p_cutout: float = 0.35
+
 
 class EquiFuseWrapper(nn.Module):
-    """Drop-in PyTorch plugin that adds Software Eye-in-Hand + Causal Duality cures."""
+    """Drop-in PyTorch plugin that adds Software Eye-in-Hand + Causal Duality + v2 Photometric Aug."""
 
     def __init__(self, cfg: EquiFuseConfig):
         super().__init__()
@@ -118,10 +125,19 @@ class EquiFuseWrapper(nn.Module):
             else None
         )
 
+        # EquiFuse v2: Geometry-Preserving Photometric Augmentation (Paper 9)
+        self.photometric: Optional[GeometryPreservingPhotometricAug] = (
+            GeometryPreservingPhotometricAug(p_rgb_perm=cfg.p_rgb_perm, p_cutout=cfg.p_cutout)
+            if cfg.photometric_aug
+            else None
+        )
+
     def augment_batch(self, batch: Dict[str, Any]) -> Dict[str, Any]:
         """Inject Software Eye-in-Hand view(s) & apply Causal Duality hygiene to a LeRobot batch.
 
         - Adds `cfg.soft_wrist_key` (and `cfg.soft_wrist_right_key` for `learned_2h`).
+        - Optionally applies geometry-preserving photometric aug (`cfg.photometric_aug=True`)
+          during training to both global and soft-wrist RGB views (Paper 9 `V1-2k`).
         - Applies training-only `CausalModalityRegularizer` to `cfg.causal_input_keys`.
         - When `cfg.strip_aux_inputs_from_batch=True` and `AuxModalityHead` is enabled,
           removes raw `wrench_key`/`finger_key` from the policy-visible batch (storing
@@ -150,6 +166,12 @@ class EquiFuseWrapper(nn.Module):
                     out[self.cfg.soft_wrist_right_key] = crops[:, 1]
                 else:
                     out[self.cfg.soft_wrist_key] = crops
+
+        # 1b. EquiFuse v2 Geometry-Preserving Photometric Augmentation (train-only)
+        if self.photometric is not None and self.training:
+            for k in (self.cfg.image_key, self.cfg.soft_wrist_key, self.cfg.soft_wrist_right_key):
+                if k in out and isinstance(out[k], torch.Tensor) and out[k].ndim == 4 and out[k].shape[1] == 3:
+                    out[k] = self.photometric(out[k])
 
         # 2. CausalDrop + Noise on any explicitly kept action-coupled inputs
         for key in self.cfg.causal_input_keys:

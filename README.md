@@ -1,40 +1,50 @@
-# `equifuse` — Software Eye-in-Hand & Zero-Hardware Causal Duality for Robotic Manipulation
+# `equifuse` — Software Eye-in-Hand, Zero-Hardware Causal Duality & Effective Scaling Curation
 
 [![CI](https://github.com/OpenFindings/equifuse/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenFindings/equifuse/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-brightgreen.svg)](pyproject.toml)
-[![Paper 8: OpenFindings](https://img.shields.io/badge/Paper%208-or%3A2026%3Addb2ff7c-orange.svg)](https://openfindings.org/papers/or:2026:ddb2ff7c)
+[![Papers 8-10: OpenFindings](https://img.shields.io/badge/Papers%208--10-OpenFindings-orange.svg)](https://openfindings.org/papers/or:2026:898944d5)
 [![Powered by dataclue.app](https://img.shields.io/badge/Datasets%20%26%20SDK-dataclue.app-purple.svg)](https://dataclue.app)
 
-> **Beat physical moving wrist cameras & 6-axis force/torque sensors with ZERO extra hardware at deployment — in 5 lines of PyTorch.**
+> **Beat physical moving wrist cameras & 6-axis force/torque sensors with ZERO extra hardware at deployment — and curate effective active human hours before scaling — in 5 lines of PyTorch.**
 
-Backed by an **8-study, 5-dataset, 1,050-rollout empirical program** ([Paper 8: EquiFuse (`or:2026:ddb2ff7c`)](https://openfindings.org/papers/or:2026:ddb2ff7c) | [8-Study Flagship Monograph (`or:2026:898944d5`)](https://openfindings.org/papers/or:2026:898944d5)) by **Ada Mao ([dataclue.app](https://dataclue.app))** & **Google Gemini4 Neon**.
+Backed by a **10-study, 5-dataset, 1,540-rollout empirical program**:
+[Paper 8: EquiFuse (`or:2026:ddb2ff7c`)](https://openfindings.org/papers/or:2026:ddb2ff7c) | [Paper 9: EquiFuse v2 & Four OOD Traps (`or:2026:96e53aa9`)](https://openfindings.org/papers/or:2026:96e53aa9) | [Paper 10: Effective Scaling Law (`or:2026:ef7643df`)](https://openfindings.org/papers/or:2026:ef7643df) | [10-Study Flagship Monograph v3 (`or:2026:898944d5`)](https://openfindings.org/papers/or:2026:898944d5) by **Ada Mao ([dataclue.app](https://dataclue.app))** & **Google Gemini4 Neon**.
 
 ![EquiFuse-Zero Live MuJoCo Demo — Software Eye-in-Hand & Wrench Aux-Only](assets/equifuse_demo.gif)
 
-*Live MuJoCo 4.1 physics demonstration of `equifuse.CalibratedSoftWrist` (exact 3D FK -> 2D pinhole Software Eye-in-Hand crop from a single fixed camera) and `Wrench Aux-Only` contact-force supervision alongside verified 1,050-rollout frozen-`dinov2_vits14` closed-loop benchmark results.*
+*Live MuJoCo 4.1 physics demonstration of `equifuse.CalibratedSoftWrist` (exact 3D FK -> 2D pinhole Software Eye-in-Hand crop from a single fixed camera) and `Wrench Aux-Only` contact-force supervision alongside verified closed-loop frozen-`dinov2_vits14` benchmark results.*
 
 ---
 
-## Headline Results (`C8: EquiFuse-Zero`, Frozen `dinov2_vits14`)
+## What's New in `v0.2.0` (Papers 9 & 10)
+
+1. **`GeometryPreservingPhotometricAug` (Paper 9 — `V1-2k`):** Enable `photometric_aug=True` in `EquiFuseConfig` for strong RGB channel permutation, gamma/saturation/gain/bias jitter, and color cutouts with **zero spatial flips or crops** (preserving 3D FK -> 2D pinhole equivariance). Reaches **`27.5%` OOD success (`35.0%` lift, `0.46 cm` wait jitter — lowest across all 22 policies)** at `90.0%` ID across 1,540 paired MuJoCo rollouts.
+   > **Warning — Four Silent OOD Traps (Paper 9):** Never combine `EquiFuse-Zero` with `SpatialNorm` (`V6` improves offline val ADE to `0.389 cm` while crashing OOD to `2.5%`, *p*=0.0117), `GlobalDrop` (`V2` dissociates lift `96.7%` vs. place `56.7%`), `StateNoise` (`V3` misaligns crop projection), or over-training past convergence (`V1-4k` collapses ID `90% -> 60%`).
+2. **Stage-0 Effective Scaling Curation (`score_episode_motion`, `curate_episodes_by_quality` — Paper 10):** Score episodes over a 1.6 s horizon (`static < 2 cm`, `large >= 8 cm`, `q = large_frac - 0.75 * static_frac`). On real `AgiBot G2` cross-embodiment transfer, **1.71 h of curated human data + `EquiFuse v2` beats 7.50 h raw human data by `+4.80 pp*` (*p*=0.0042) on OOD large-reach gain and `+0.186*` (*p*=0.035) on direction cosine** while tying OOD position error (4.4× fewer human hours).
+
+---
+
+## Headline Results (`C8: EquiFuse-Zero` & `V1-2k: EquiFuse v2`, Frozen `dinov2_vits14`)
 
 ![EquiFuse-Zero 15-Model Closed-Loop Leaderboard](assets/fig_equifuse_leaderboard.png)
 
-Across **15 models (1,050 paired closed-loop MuJoCo rollouts)** plus **real humanoid/dexterous benchmarks** (`AgiBotWorld2026 G2` & `EgoSteer-RealWorld`):
+Across **22 models (1,540 paired closed-loop MuJoCo rollouts)** plus **real humanoid/dexterous benchmarks** (`AgiBotWorld2026 G2` & `EgoSteer-RealWorld`):
 
-| Model / Recipe | Extra Wrist Cam? | Test-Time Force/Fingers? | Closed-Loop ID Success | Closed-Loop OOD Success | Lift-to-Place Conversion | Combined Mean |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `S0`: Fixed Chest RGB | 0 | 0 | 40.0% | 0.0% | 100% / 0% | 20.0% |
-| `S3`: Chest + Raw 0.5 s Fingers *(Shortcut Collapse)* | 0 | Yes | 3.3% | 0.0% | 33% / 0% | 1.7% |
-| `S4`: Chest + Raw Wrench *(Shortcut Collapse)* | 0 | Yes | 26.7% | 2.5% | 50% / 100% | 14.6% |
-| `S5`: Chest + **Physical Moving Wrist Camera** | **1 physical** | 0 | 86.7% | 17.5% | 92.9% / 87.5% | 52.1% |
-| `C6`: Fixed Chest + **Wrench Aux-Only** *(Causal Duality)* | 0 | **0 (train-only)** | 86.7% | 15.0% | 92.9% / 75.0% | 50.8% |
-| `C1`: Fixed Chest + **Calibrated Soft-Wrist** | 0 | 0 | 83.3% | **25.0%** | 100% / 76.9% | 54.2% |
-| **`C8`: EquiFuse-Zero (Soft-Wrist + Wrench Aux-Only)** | **0** | **0 (train-only)** | **96.7%** *(29/30)* | **22.5%** *(9/40)* | **100% / 100% (0 drops!)** | **59.6% (#1)** |
+| Model / Recipe | Extra Wrist Cam? | Test-Time Force/Fingers? | Closed-Loop ID Success | Closed-Loop OOD Success | OOD Wait Jitter | Notes |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| `S0`: Fixed Chest RGB | 0 | 0 | 40.0% | 0.0% | 1.09 cm | Baseline |
+| `S3`: Chest + Raw 0.5 s Fingers *(Shortcut Collapse)* | 0 | Yes | 3.3% | 0.0% | 1.02 cm | Offline #1 crashes! |
+| `S4`: Chest + Raw Wrench *(Shortcut Collapse)* | 0 | Yes | 26.7% | 2.5% | 0.98 cm | Causal collapse |
+| `S5`: Chest + **Physical Moving Wrist Camera** | **1 physical** | 0 | 86.7% | 17.5% | 0.56 cm | Physical reference |
+| `C6`: Fixed Chest + **Wrench Aux-Only** *(Causal Duality)* | 0 | **0 (train-only)** | 86.7% | 15.0% | 0.64 cm | +60 pp* over `S4` |
+| `C1`: Fixed Chest + **Calibrated Soft-Wrist** | 0 | 0 | 83.3% | 25.0% | 0.91 cm | 0 extra cams |
+| **`C8`: EquiFuse-Zero (Soft-Wrist + Wrench Aux-Only)** | **0** | **0 (train-only)** | **96.7%** *(29/30)* | 22.5% *(9/40)* | 0.79 cm | **#1 ID, 0 drops!** |
+| **`V1-2k`: EquiFuse v2 (`C8` + Photometric Aug)** | **0** | **0 (train-only)** | 90.0% *(27/30)* | **27.5%** *(11/40)* | **0.46 cm** | **#1 OOD & jitter!** |
 
 Real-robot verification (frozen `dinov2_vits14`):
-- **AgiBotWorld2026 G2 (real bimanual humanoid, 303 episodes):** Uncalibrated `SpatialFoveator (2-Hand)` (`DINO A1`) achieves **`+5.97 pp*` higher OOD `gain_vs_hold`** than physical dual wrist cameras with **zero wrist hardware**.
-- **EgoSteer-RealWorld (real dexterous 5-finger hands, 300 episodes):** `AuxModalityHead` (`DINO E3`) lifts OOD `gain_vs_hold` from `-1.19%` (raw finger shortcut collapse) to **`+20.23%`** (`+21.42 pp*`) with **zero test-time finger sensors**.
+- **AgiBotWorld2026 G2 (real bimanual humanoid):** Uncalibrated `SpatialFoveator (2-Hand)` (`DINO A1`) achieves **`+5.97 pp*` higher OOD `gain_vs_hold`** than physical dual wrist cameras with **zero wrist hardware** (Paper 8). Stage-0 curated 1.71 h human co-training + `EquiFuse v2` (`Q5`) beats 7.50 h raw human data (`Q1`) by **`+4.80 pp*` (*p*=0.0042)** on OOD large-reach gain (Paper 10).
+- **EgoSteer-RealWorld (real dexterous 5-finger hands):** `AuxModalityHead` (`DINO E3`) achieves the **first positive OOD gain in benchmark history (`+1.12%`, `+10.06 pp*` vs. `D3`, `dir 0.588*`)** with **zero test-time finger sensors**.
 
 ---
 
