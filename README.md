@@ -3,21 +3,39 @@
 [![CI](https://github.com/OpenFindings/equifuse/actions/workflows/ci.yml/badge.svg)](https://github.com/OpenFindings/equifuse/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-brightgreen.svg)](pyproject.toml)
+[![Open In Colab: SmolVLA x LIBERO](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/OpenFindings/equifuse/blob/main/examples/colab_smolvla_libero_equifuse.ipynb)
 [![Papers 8-10: OpenFindings](https://img.shields.io/badge/Papers%208--10-OpenFindings-orange.svg)](https://openfindings.org/papers/or:2026:898944d5)
 [![Powered by dataclue.app](https://img.shields.io/badge/Datasets%20%26%20SDK-dataclue.app-purple.svg)](https://dataclue.app)
 
-> **Beat physical moving wrist cameras & 6-axis force/torque sensors with ZERO extra hardware at deployment — and curate effective active human hours before scaling — in 5 lines of PyTorch.**
+> **Replace physical moving wrist cameras & 6-axis force/torque sensors with ZERO extra hardware at deployment — and curate effective active hours before scaling — in 5 lines of PyTorch.**
 
-Backed by a **10-study, 5-dataset, 1,540-rollout empirical program**:
-[Paper 8: EquiFuse (`or:2026:ddb2ff7c`)](https://openfindings.org/papers/or:2026:ddb2ff7c) | [Paper 9: EquiFuse v2 & Four OOD Traps (`or:2026:96e53aa9`)](https://openfindings.org/papers/or:2026:96e53aa9) | [Paper 10: Effective Scaling Law (`or:2026:ef7643df`)](https://openfindings.org/papers/or:2026:ef7643df) | [10-Study Flagship Monograph v3 (`or:2026:898944d5`)](https://openfindings.org/papers/or:2026:898944d5) by **Ada Mao ([dataclue.app](https://dataclue.app))** & **Google Gemini4 Neon**.
-
-![EquiFuse-Zero Live MuJoCo Demo — Software Eye-in-Hand & Wrench Aux-Only](assets/equifuse_demo.gif)
-
-*Live MuJoCo 4.1 physics demonstration of `equifuse.CalibratedSoftWrist` (exact 3D FK -> 2D pinhole Software Eye-in-Hand crop from a single fixed camera) and `Wrench Aux-Only` contact-force supervision alongside verified closed-loop frozen-`dinov2_vits14` benchmark results.*
+Backed by a **10-study empirical program** ([Paper 8: EquiFuse (`or:2026:ddb2ff7c`)](https://openfindings.org/papers/or:2026:ddb2ff7c) | [Paper 9: EquiFuse v2 (`or:2026:96e53aa9`)](https://openfindings.org/papers/or:2026:96e53aa9) | [Paper 10: Effective Scaling Law (`or:2026:ef7643df`)](https://openfindings.org/papers/or:2026:ef7643df) | [10-Study Monograph (`or:2026:898944d5`)](https://openfindings.org/papers/or:2026:898944d5)) by **Ada Mao ([dataclue.app](https://dataclue.app))** & **Google Gemini4 Neon**.
 
 ---
 
-## What's New in `v0.2.0` (Papers 9 & 10)
+## NEW: Official HuggingFace `SmolVLA` (450M) × `LIBERO-Object` Benchmark (Single T4 GPU)
+
+Plugged **`equifuse.CalibratedSoftWrist`** directly into official **`lerobot/smolvla_base`** (450M) on **`lerobot/libero` (`libero_object`)** across **300 paired closed-loop rollouts** (10 tasks × 10 paired episodes/arm, `n_action_steps=10`, reproducible in [1-click Colab](https://colab.research.google.com/github/OpenFindings/equifuse/blob/main/examples/colab_smolvla_libero_equifuse.ipynb)):
+
+![SmolVLA x LIBERO-Object EquiFuse Demo](assets/smolvla_libero_equifuse_demo.gif)
+
+![SmolVLA x LIBERO-Object 10-Task Leaderboard](assets/fig_smolvla_libero_equifuse.png)
+
+| Official `SmolVLA` (450M) Arm on `LIBERO-Object` | Physical Wrist Cam? | 100 Paired Rollouts | 95% Wilson CI | Worst-Task Floor |
+| :--- | :---: | :---: | :---: | :---: |
+| **Arm A:** Single Fixed Camera Only (`agentview`) | 0 | 84.0% (84/100) | 75.6% – 89.9% | 60% (`orange juice`) |
+| **Arm C:** Official 2-Camera Physical Wrist Oracle | **1 physical wrist** | 84.0% (84/100) | 75.6% – 89.9% | 70% (`milk`) |
+| **Arm B: Fixed Camera + 5-Line `EquiFuse`** | **0** | **90.0% (#1)** (90/100) | **82.6% – 94.5%** | **80% (8/10 tasks ≥ 90%!)** |
+
+*Note on statistical honesty: at `n = 100` paired rollouts, exact McNemar `p = 0.286` (B vs A, 14–8) and `p = 0.263` (B vs C, 13–7) — confirming zero-hardware parity with a `+6.0 pp` directional edge and a `+20 pp` higher worst-task floor (`60% -> 80%`).*
+
+**DataClue Stage-0 Audit (`dataclue.app`) — The 18× Stillness Tax:** Running `equifuse.score_episode_motion` on `lerobot/libero` (`libero_object`, 454 eps, 1.86 h) reveals **only `2.6%` static frames** (`<2 cm`) and **`79.7%` large-reach frames** (`>=8 cm`) — compared to **`47.4%` static** and **`17.8%` large-reach** in real human egocentric video (Paper 10). That **18× stillness gap** explains why policies hit 90% in 1.86 h of sim data yet stall on raw real-world video without Stage-0 curation.
+
+---
+
+## Live MuJoCo Demo & What's New in `v0.2.0` (Papers 9 & 10)
+
+![EquiFuse-Zero Live MuJoCo Demo — Software Eye-in-Hand & Wrench Aux-Only](assets/equifuse_demo.gif)
 
 1. **`GeometryPreservingPhotometricAug` (Paper 9 — `V1-2k`):** Enable `photometric_aug=True` in `EquiFuseConfig` for strong RGB channel permutation, gamma/saturation/gain/bias jitter, and color cutouts with **zero spatial flips or crops** (preserving 3D FK -> 2D pinhole equivariance). Reaches **`27.5%` OOD success (`35.0%` lift, `0.46 cm` wait jitter — lowest across all 22 policies)** at `90.0%` ID across 1,540 paired MuJoCo rollouts.
    > **Warning — Four Silent OOD Traps (Paper 9):** Never combine `EquiFuse-Zero` with `SpatialNorm` (`V6` improves offline val ADE to `0.389 cm` while crashing OOD to `2.5%`, *p*=0.0117), `GlobalDrop` (`V2` dissociates lift `96.7%` vs. place `56.7%`), `StateNoise` (`V3` misaligns crop projection), or over-training past convergence (`V1-4k` collapses ID `90% -> 60%`).
