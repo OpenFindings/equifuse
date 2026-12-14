@@ -4,6 +4,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-brightgreen.svg)](pyproject.toml)
 [![Open In Colab: SmolVLA x LIBERO](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/OpenFindings/equifuse/blob/main/examples/colab_smolvla_libero_equifuse.ipynb)
+[![HF Model: 90% SmolVLA-EquiFuse](https://img.shields.io/badge/🤗%20Model-smolvla--libero--equifuse%20(90%25)-yellow.svg)](https://huggingface.co/dataclue-ai/smolvla-libero-object-equifuse)
 [![Papers 8-10: OpenFindings](https://img.shields.io/badge/Papers%208--10-OpenFindings-orange.svg)](https://openfindings.org/papers/or:2026:898944d5)
 [![Powered by dataclue.app](https://img.shields.io/badge/Datasets%20%26%20SDK-dataclue.app-purple.svg)](https://dataclue.app)
 
@@ -15,7 +16,7 @@ Backed by a **10-study empirical program** ([Paper 8: EquiFuse (`or:2026:ddb2ff7
 
 ## NEW: Official HuggingFace `SmolVLA` (450M) × `LIBERO-Object` Benchmark (Single T4 GPU)
 
-Plugged **`equifuse.CalibratedSoftWrist`** directly into official **`lerobot/smolvla_base`** (450M) on **`lerobot/libero` (`libero_object`)** across **300 paired closed-loop rollouts** (10 tasks × 10 paired episodes/arm, `n_action_steps=10`, reproducible in [1-click Colab](https://colab.research.google.com/github/OpenFindings/equifuse/blob/main/examples/colab_smolvla_libero_equifuse.ipynb)):
+Plugged **`equifuse.CalibratedSoftWrist`** directly into official **`lerobot/smolvla_base`** (450M) on **`lerobot/libero` (`libero_object`)** across **300 paired closed-loop rollouts** (10 tasks × 10 paired episodes/arm, `n_action_steps=10`) — **[Download 90% Weights on HuggingFace](https://huggingface.co/dataclue-ai/smolvla-libero-object-equifuse)** | **[1-Click T4 Colab](https://colab.research.google.com/github/OpenFindings/equifuse/blob/main/examples/colab_smolvla_libero_equifuse.ipynb)**:
 
 ![SmolVLA x LIBERO-Object EquiFuse Demo](assets/smolvla_libero_equifuse_demo.gif)
 
