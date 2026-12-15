@@ -113,11 +113,35 @@ class CalibratedSoftWrist(nn.Module):
                 "Provide either (intrinsics_K, T_cam_world, raw_hw) or (mujoco_cam_pos, mujoco_cam_xmat)."
             )
 
-    def project(self, ee_xyz: torch.Tensor, img_hw: Tuple[int, int]) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Project 3D world end-effector positions `(B, 3)` to normalized `(cx, cy, sx, sy)`."""
+    def project(
+        self,
+        ee_xyz: torch.Tensor,
+        img_hw: Tuple[int, int],
+        *,
+        T_cam_world: Optional[torch.Tensor] = None,
+        cam_pos: Optional[torch.Tensor] = None,
+        cam_xmat: Optional[torch.Tensor] = None,
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Project 3D world end-effector positions `(B, 3)` to normalized `(cx, cy, sx, sy)`.
+
+        For moving/active head cameras (Paper 11 `Active EquiFuse`), pass live per-frame
+        camera extrinsics via `T_cam_world` `(4, 4)` or `(B, 4, 4)` (pinhole mode) or
+        `(cam_pos, cam_xmat)` of shape `(3,)/(B, 3)` and `(3, 3)/(B, 3, 3)` (MuJoCo mode).
+        """
         H, W = img_hw
         if self.mode == "pinhole":
-            p_cam = torch.matmul(ee_xyz, self.R_cw.T) + self.t_cw[None, :]
+            if T_cam_world is not None:
+                T_dyn = T_cam_world.to(device=ee_xyz.device, dtype=ee_xyz.dtype)
+                if T_dyn.ndim == 2:
+                    R_cw = T_dyn[:3, :3]
+                    t_cw = T_dyn[:3, 3]
+                    p_cam = torch.matmul(ee_xyz, R_cw.T) + t_cw[None, :]
+                else:
+                    R_cw = T_dyn[:, :3, :3]
+                    t_cw = T_dyn[:, :3, 3]
+                    p_cam = torch.bmm(R_cw, ee_xyz.unsqueeze(-1)).squeeze(-1) + t_cw
+            else:
+                p_cam = torch.matmul(ee_xyz, self.R_cw.to(ee_xyz.dtype).T) + self.t_cw.to(ee_xyz.dtype)[None, :]
             z = p_cam[:, 2].clamp(min=0.05)
             fx, fy = self.K[0, 0], self.K[1, 1]
             cx0, cy0 = self.K[0, 2], self.K[1, 2]
@@ -130,8 +154,13 @@ class CalibratedSoftWrist(nn.Module):
             return cx, cy, sx, sy
 
         # MuJoCo convention: columns of cam_xmat are [right, up, -forward]
-        rel = ee_xyz - self.cam_pos[None, :]
-        p_cam = torch.matmul(rel, self.cam_xmat)  # (B, 3): x=right, y=up, z=-forward
+        cpos = self.cam_pos.to(device=ee_xyz.device, dtype=ee_xyz.dtype) if cam_pos is None else cam_pos.to(device=ee_xyz.device, dtype=ee_xyz.dtype)
+        cmat = self.cam_xmat.to(device=ee_xyz.device, dtype=ee_xyz.dtype) if cam_xmat is None else cam_xmat.to(device=ee_xyz.device, dtype=ee_xyz.dtype)
+        rel = ee_xyz - (cpos[None, :] if cpos.ndim == 1 else cpos)
+        if cmat.ndim == 2:
+            p_cam = torch.matmul(rel, cmat)  # (B, 3): x=right, y=up, z=-forward
+        else:
+            p_cam = torch.bmm(rel.unsqueeze(1), cmat).squeeze(1)
         depth = (-p_cam[:, 2]).clamp(min=0.05)
         aspect = float(W) / float(H)
         tan_x = self.tan_half_y * aspect
@@ -141,9 +170,23 @@ class CalibratedSoftWrist(nn.Module):
         sx = (self.crop_radius_m / (depth * tan_x)).clamp(self.min_scale, self.max_scale)
         return cx, cy, sx, sy
 
-    def forward(self, image: torch.Tensor, ee_xyz: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self,
+        image: torch.Tensor,
+        ee_xyz: torch.Tensor,
+        *,
+        T_cam_world: Optional[torch.Tensor] = None,
+        cam_pos: Optional[torch.Tensor] = None,
+        cam_xmat: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
         """Return end-effector-centered software wrist crop `(B, C, H_out, W_out)`."""
-        cx, cy, sx, sy = self.project(ee_xyz.to(image.dtype), (image.shape[-2], image.shape[-1]))
+        cx, cy, sx, sy = self.project(
+            ee_xyz.to(image.dtype),
+            (image.shape[-2], image.shape[-1]),
+            T_cam_world=T_cam_world,
+            cam_pos=cam_pos,
+            cam_xmat=cam_xmat,
+        )
         return _sample_crop_boxes(image, cx, cy, sx, sy, out_size=self.out_size)
 
 

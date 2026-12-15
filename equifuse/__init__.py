@@ -1,10 +1,11 @@
 """EquiFuse: Software Eye-in-Hand, Zero-Hardware Causal Duality & Effective Scaling Curation.
 
-Backed by a 10-study empirical program (OpenFindings Papers 1-10):
-  - Software Eye-in-Hand (CalibratedSoftWrist & uncalibrated SpatialFoveator)
+Backed by an 11-study empirical program (OpenFindings Papers 1-11):
+  - Software Eye-in-Hand (CalibratedSoftWrist with Live-Pose moving camera support & SpatialFoveator)
   - Input-Output Causal Duality Cure (CausalModalityRegularizer & zero-input AuxModalityHead)
   - Geometry-Preserving Photometric Augmentation (GeometryPreservingPhotometricAug, Paper 9)
   - Stage 0 Embodied Data Auditor & Effective Scaling Curation (`equifuse-audit`, Paper 10)
+  - Active EquiFuse under Physical Occlusion (Live-Pose CalibratedSoftWrist, Paper 11)
   - 5-line drop-in wrapper for HuggingFace LeRobot & arbitrary PyTorch policies (EquiFuseWrapper)
 """
 
@@ -21,7 +22,7 @@ from .foveator import CalibratedSoftWrist, SpatialFoveator, frozen_backbone_forw
 from .photometric import GeometryPreservingPhotometricAug
 from .wrapper import EquiFuseConfig, EquiFuseWrapper
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "__version__",

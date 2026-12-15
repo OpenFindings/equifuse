@@ -291,3 +291,41 @@ def test_paper10_stage0_quality_scorer_and_curation() -> None:
     assert curated["selected_large_frac"] > curated["raw_large_frac"]
     assert curated["selected_static_frac"] < curated["raw_static_frac"]
 
+
+def test_v3_live_pose_moving_camera_soft_wrist() -> None:
+    """Paper 11 (Active EquiFuse): verify batched dynamic moving-camera pose overrides."""
+    B = 2
+    img = torch.randn(B, 3, 96, 128)
+
+    # 1. MuJoCo moving head camera: camera slides +0.20 m along X on batch item 1 while EE also shifts +0.20 m -> identical center cx=0!
+    sw_mj = CalibratedSoftWrist(
+        crop_radius_m=0.14,
+        out_size=(48, 48),
+        mujoco_cam_pos=[0.0, 0.0, 1.5],
+        mujoco_cam_xmat=np.eye(3, dtype=np.float32),
+        mujoco_fovy_deg=54.0,
+    )
+    ee = torch.tensor([[0.0, 0.0, 0.5], [0.20, -0.10, 0.5]], dtype=torch.float32)
+    cam_pos = torch.tensor([[0.0, 0.0, 1.5], [0.20, -0.10, 1.5]], dtype=torch.float32)
+    cam_xmat = torch.eye(3, dtype=torch.float32).unsqueeze(0).repeat(B, 1, 1)
+    cx, cy, _, _ = sw_mj.project(ee, (96, 128), cam_pos=cam_pos, cam_xmat=cam_xmat)
+    assert torch.allclose(cx, torch.zeros(B), atol=1e-5)
+    assert torch.allclose(cy, torch.zeros(B), atol=1e-5)
+    crop_mj = sw_mj(img, ee, cam_pos=cam_pos, cam_xmat=cam_xmat)
+    assert crop_mj.shape == (B, 3, 48, 48) and torch.isfinite(crop_mj).all()
+
+    # 2. Pinhole moving camera: batched T_cam_world (B, 4, 4)
+    K = [[400.0, 0.0, 320.0], [0.0, 400.0, 240.0], [0.0, 0.0, 1.0]]
+    T0 = torch.eye(4, dtype=torch.float32)
+    T1 = torch.eye(4, dtype=torch.float32)
+    T1[0, 3] = -0.25  # camera translated +0.25 m in world X -> t_cw_x = -0.25
+    T_batch = torch.stack([T0, T1], dim=0)
+    ee_pin = torch.tensor([[0.0, 0.0, 1.0], [0.25, 0.0, 1.0]], dtype=torch.float32)
+    sw_pin = CalibratedSoftWrist(crop_radius_m=0.14, out_size=(48, 48), intrinsics_K=K, T_cam_world=T0.numpy(), raw_hw=(480, 640))
+    cx_p, cy_p, _, _ = sw_pin.project(ee_pin, (96, 128), T_cam_world=T_batch)
+    assert torch.allclose(cx_p, torch.zeros(B), atol=1e-5)
+    assert torch.allclose(cy_p, torch.zeros(B), atol=1e-5)
+    crop_pin = sw_pin(img, ee_pin, T_cam_world=T_batch)
+    assert crop_pin.shape == (B, 3, 48, 48) and torch.isfinite(crop_pin).all()
+
+

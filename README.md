@@ -4,13 +4,14 @@
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-brightgreen.svg)](pyproject.toml)
 [![Open In Colab: SmolVLA x LIBERO](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/OpenFindings/equifuse/blob/main/examples/colab_smolvla_libero_equifuse.ipynb)
+[![Open In Colab: ACT x ALOHA](https://img.shields.io/badge/Colab-ACT%20%C3%97%20ALOHA%20Insertion-F9AB00?logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/OpenFindings/equifuse/blob/main/examples/colab_act_aloha_insertion_equifuse.ipynb)
 [![HF Model: 90% SmolVLA-EquiFuse](https://img.shields.io/badge/🤗%20Model-smolvla--libero--equifuse%20(90%25)-yellow.svg)](https://huggingface.co/dataclue-ai/smolvla-libero-object-equifuse)
-[![Papers 8-10: OpenFindings](https://img.shields.io/badge/Papers%208--10-OpenFindings-orange.svg)](https://openfindings.org/papers/or:2026:898944d5)
+[![Papers 8-11: OpenFindings](https://img.shields.io/badge/Papers%208--11-OpenFindings-orange.svg)](https://openfindings.org/papers/or:2026:b712dd79)
 [![Powered by dataclue.app](https://img.shields.io/badge/Datasets%20%26%20SDK-dataclue.app-purple.svg)](https://dataclue.app)
 
-> **Replace physical moving wrist cameras & 6-axis force/torque sensors with ZERO extra hardware at deployment — and curate effective active hours before scaling — in 5 lines of PyTorch.**
+> **Replace physical moving wrist cameras & 6-axis force/torque sensors with ZERO extra hardware at deployment — even under 100% static occlusion via Active Head + Live-Pose Software Eye-in-Hand — in 5 lines of PyTorch.**
 
-Backed by a **10-study empirical program** ([Paper 8: EquiFuse (`or:2026:ddb2ff7c`)](https://openfindings.org/papers/or:2026:ddb2ff7c) | [Paper 9: EquiFuse v2 (`or:2026:96e53aa9`)](https://openfindings.org/papers/or:2026:96e53aa9) | [Paper 10: Effective Scaling Law (`or:2026:ef7643df`)](https://openfindings.org/papers/or:2026:ef7643df) | [10-Study Monograph (`or:2026:898944d5`)](https://openfindings.org/papers/or:2026:898944d5)) by **Ada Mao ([dataclue.app](https://dataclue.app))** & **Google Gemini4 Neon**.
+Backed by an **11-study empirical program** ([Paper 8: EquiFuse (`or:2026:ddb2ff7c`)](https://openfindings.org/papers/or:2026:ddb2ff7c) | [Paper 9: EquiFuse v2 (`or:2026:96e53aa9`)](https://openfindings.org/papers/or:2026:96e53aa9) | [Paper 10: Effective Scaling Law (`or:2026:ef7643df`)](https://openfindings.org/papers/or:2026:ef7643df) | [Paper 11: Active EquiFuse (`or:2026:b712dd79`)](https://openfindings.org/papers/or:2026:b712dd79) | [Flagship Monograph (`or:2026:898944d5`)](https://openfindings.org/papers/or:2026:898944d5)) by **Ada Mao ([dataclue.app](https://dataclue.app))** & **Google Gemini4 Neon**.
 
 ---
 
@@ -34,13 +35,15 @@ Plugged **`equifuse.CalibratedSoftWrist`** directly into official **`lerobot/smo
 
 ---
 
-## Live MuJoCo Demo & What's New in `v0.2.0` (Papers 9 & 10)
+## Live MuJoCo Demo & What's New in `v0.3.0` (Papers 9, 10 & 11)
 
 ![EquiFuse-Zero Live MuJoCo Demo — Software Eye-in-Hand & Wrench Aux-Only](assets/equifuse_demo.gif)
 
-1. **`GeometryPreservingPhotometricAug` (Paper 9 — `V1-2k`):** Enable `photometric_aug=True` in `EquiFuseConfig` for strong RGB channel permutation, gamma/saturation/gain/bias jitter, and color cutouts with **zero spatial flips or crops** (preserving 3D FK -> 2D pinhole equivariance). Reaches **`27.5%` OOD success (`35.0%` lift, `0.46 cm` wait jitter — lowest across all 22 policies)** at `90.0%` ID across 1,540 paired MuJoCo rollouts.
+1. **NEW in `v0.3.0` — Live-Pose Moving-Camera `CalibratedSoftWrist` (`Active EquiFuse`, [Paper 11 `or:2026:b712dd79`](https://openfindings.org/papers/or:2026:b712dd79)):** Pass per-frame moving-camera extrinsics (`cam_pos`, `cam_xmat`, or `T_cam_world`) directly into `soft_wrist(img, ee_xyz, cam_pos=..., cam_xmat=...)`! Under 100% static cabinet-pillar occlusion (420 paired MuJoCo 4.1 rollouts, frozen `dinov2_vits14`), static chest (`O0`: `3.3% ID / 0.0% OOD`) and locked-head `EquiFuse` (`O2`: `6.7% ID / 2.5% OOD`) fail, while **Active EquiFuse (`O4`)** reaches **`86.7% ID` (`93.3%` lift, `+80.0 pp`, *p* < 10⁻⁶ vs. `O2`; `+30.0 pp`, *p* = 0.0039 vs. active head RGB `O3`)** and **`25.0% OOD` (`+22.5 pp`, *p* = 0.0117 vs. `O2`; parity with physical wrist oracle `O1` `27.5%`, *p* = 1.000)** with **zero physical wrist cameras**!
+   > **Warning — Active Perception Paradox (Paper 11):** Never train naive joint head–arm BC with target-tracking `head_yaw`: `state[head_yaw]` leaks object position, causing #1 offline ADE (`1.148 cm`) and `99%` visibility to collapse to **`0.0%` closed-loop** (*p* = 0.0001). Always use target-agnostic canonical peeking + viewpoint jitter + mild head-state noise (`+86.7 pp` cure).
+2. **`GeometryPreservingPhotometricAug` (Paper 9 — `V1-2k`):** Enable `photometric_aug=True` in `EquiFuseConfig` for strong RGB channel permutation, gamma/saturation/gain/bias jitter, and color cutouts with **zero spatial flips or crops** (preserving 3D FK -> 2D pinhole equivariance). Reaches **`27.5%` OOD success (`35.0%` lift, `0.46 cm` wait jitter — lowest across all 22 policies)** at `90.0%` ID across 1,540 paired MuJoCo rollouts.
    > **Warning — Four Silent OOD Traps (Paper 9):** Never combine `EquiFuse-Zero` with `SpatialNorm` (`V6` improves offline val ADE to `0.389 cm` while crashing OOD to `2.5%`, *p*=0.0117), `GlobalDrop` (`V2` dissociates lift `96.7%` vs. place `56.7%`), `StateNoise` (`V3` misaligns crop projection), or over-training past convergence (`V1-4k` collapses ID `90% -> 60%`).
-2. **Stage-0 Effective Scaling Curation (`score_episode_motion`, `curate_episodes_by_quality` — Paper 10):** Score episodes over a 1.6 s horizon (`static < 2 cm`, `large >= 8 cm`, `q = large_frac - 0.75 * static_frac`). On real `AgiBot G2` cross-embodiment transfer, **1.71 h of curated human data + `EquiFuse v2` beats 7.50 h raw human data by `+4.80 pp*` (*p*=0.0042) on OOD large-reach gain and `+0.186*` (*p*=0.035) on direction cosine** while tying OOD position error (4.4× fewer human hours).
+3. **Stage-0 Effective Scaling Curation (`score_episode_motion`, `curate_episodes_by_quality` — Paper 10):** Score episodes over a 1.6 s horizon (`static < 2 cm`, `large >= 8 cm`, `q = large_frac - 0.75 * static_frac`). On real `AgiBot G2` cross-embodiment transfer, **1.71 h of curated human data + `EquiFuse v2` beats 7.50 h raw human data by `+4.80 pp*` (*p*=0.0042) on OOD large-reach gain and `+0.186*` (*p*=0.035) on direction cosine** while tying OOD position error (4.4× fewer human hours).
 
 ---
 

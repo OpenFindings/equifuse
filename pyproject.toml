@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "equifuse"
-version = "0.2.0"
+version = "0.3.0"
 description = "Software Eye-in-Hand, Zero-Hardware Causal Duality & Effective Scaling Curation for Robotic Manipulation (LeRobot, ACT, Diffusion, VLA)"
 readme = "README.md"
 license = {text = "Apache-2.0"}
