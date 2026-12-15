@@ -402,6 +402,151 @@ def audit_dataset(
     )
 
 
+def audit_hf_lerobot(
+    repo_id: str,
+    *,
+    state_col: str = "observation.state",
+    xyz_slice: tuple[int, int] = (0, 3),
+    max_shards: Optional[int] = 10,
+    horizon_s: float = 1.6,
+    static_thresh_m: float = 0.02,
+    large_thresh_m: float = 0.08,
+    dead_thresh_m: float = 0.005,
+) -> Dict[str, object]:
+    """Zero-video Stage-0 audit of any 3D Cartesian HuggingFace LeRobot dataset via Parquet metadata only.
+
+    Requires optional dependencies: ``pip install pyarrow huggingface_hub``.
+    Downloads ONLY ``meta/info.json`` and trajectory ``data/**/*.parquet`` shards (no MP4/video files).
+    """
+    try:
+        import pyarrow.parquet as pq
+        from huggingface_hub import HfApi, hf_hub_download
+    except ImportError as exc:
+        raise ImportError(
+            "Zero-video HuggingFace auditing requires `pyarrow` and `huggingface_hub`. "
+            "Install with: pip install pyarrow huggingface_hub"
+        ) from exc
+
+    import concurrent.futures
+
+    api = HfApi()
+    info_path = hf_hub_download(repo_id, "meta/info.json", repo_type="dataset")
+    info = json.loads(Path(info_path).read_text(encoding="utf-8"))
+    fps = float(info.get("fps", 10.0))
+    total_episodes_meta = int(info.get("total_episodes", 0))
+    feats = info.get("features", {})
+    cams = [k.replace("observation.images.", "") for k in feats if k.startswith("observation.images.")]
+    has_wrist = any(any(w in c.lower() for w in ("wrist", "hand", "gripper", "image2")) for c in cams)
+
+    all_pq = sorted(
+        f for f in api.list_repo_files(repo_id, repo_type="dataset")
+        if f.startswith("data/") and f.endswith(".parquet")
+    )
+    if not all_pq:
+        raise FileNotFoundError(f"No data/*.parquet files found in HuggingFace dataset `{repo_id}`.")
+
+    if max_shards is not None and len(all_pq) > max_shards:
+        pick = np.linspace(0, len(all_pq) - 1, max_shards, dtype=int)
+        chosen_pq = [all_pq[i] for i in sorted(set(pick.tolist()))]
+    else:
+        chosen_pq = all_pq
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+        local_pqs = list(ex.map(lambda f: hf_hub_download(repo_id, f, repo_type="dataset"), chosen_pq))
+
+    ep_chunks: Dict[int, List[np.ndarray]] = {}
+    s0, s1 = xyz_slice
+    for lp in local_pqs:
+        tbl = pq.read_table(lp, columns=[state_col, "episode_index"])
+        ep_arr = np.asarray(tbl["episode_index"].to_pylist(), dtype=np.int64)
+        st_arr = np.asarray(tbl[state_col].to_pylist(), dtype=np.float64)[:, s0:s1]
+        if len(ep_arr) == 0:
+            continue
+        change = np.flatnonzero(np.diff(ep_arr) != 0) + 1
+        for a, b in zip(np.concatenate([[0], change]), np.concatenate([change, [len(ep_arr)]])):
+            ep_chunks.setdefault(int(ep_arr[a]), []).append(st_arr[a:b])
+
+    episodes = [np.concatenate(ep_chunks[k], axis=0) for k in sorted(ep_chunks)]
+    stride = max(1, int(round(fps / 5.0)))
+    horizon = max(1, int(round(horizon_s * fps)))
+
+    scores: List[EpisodeQualityScore] = []
+    all_disps: List[np.ndarray] = []
+    total_frames = 0
+    for ei, ep in enumerate(episodes):
+        total_frames += len(ep)
+        scores.append(
+            score_episode_motion(
+                ep,
+                episode_idx=ei,
+                hz=fps,
+                horizon_s=horizon_s,
+                static_thresh_m=static_thresh_m,
+                large_thresh_m=large_thresh_m,
+                stride=stride,
+            )
+        )
+        if len(ep) > horizon:
+            idx = np.arange(0, len(ep) - horizon, stride)
+            d = np.linalg.norm(ep[idx + horizon] - ep[idx], axis=-1)
+            d = d[np.isfinite(d)]
+            if d.size > 0:
+                all_disps.append(d)
+
+    valid = [s for s in scores if s.n_samples > 0]
+    disp_cat = np.concatenate(all_disps) if all_disps else np.zeros(1)
+    dead_frac = float((disp_cat < dead_thresh_m).mean())
+    static_frac = float((disp_cat < static_thresh_m).mean())
+    large_frac = float((disp_cat >= large_thresh_m).mean())
+    q = float(large_frac - 0.75 * static_frac)
+    ranked = sorted(valid, key=lambda s: s.quality_score, reverse=True)
+    top25 = ranked[: max(1, int(round(0.25 * len(ranked))))] if ranked else []
+    audited_hours = float(total_frames / max(fps, 1e-6) / 3600.0)
+
+    return {
+        "repo_id": repo_id,
+        "state_col": state_col,
+        "xyz_slice": list(xyz_slice),
+        "fps": fps,
+        "cams": cams,
+        "has_wrist_cam": has_wrist,
+        "shards_audited": f"{len(chosen_pq)}/{len(all_pq)}",
+        "total_episodes_meta": total_episodes_meta,
+        "audited_episodes": len(episodes),
+        "audited_frames": total_frames,
+        "audited_hours": round(audited_hours, 3),
+        "dead_5mm_frac": round(dead_frac, 4),
+        "static_2cm_frac": round(static_frac, 4),
+        "large_8cm_frac": round(large_frac, 4),
+        "quality_score_q": round(q, 4),
+        "frac_eps_over_30pct_static": round(float(np.mean([s.static_frac >= 0.30 for s in valid])) if valid else 0.0, 4),
+        "top25_curated_q": round(float(np.mean([s.quality_score for s in top25])) if top25 else q, 4),
+        "effective_active_hours": round(audited_hours * (1.0 - static_frac), 3),
+    }
+
+
+def _format_hf_report_md(res: Dict[str, object]) -> str:
+    st = float(res["static_2cm_frac"]) * 100.0
+    dead = float(res["dead_5mm_frac"]) * 100.0
+    lg = float(res["large_8cm_frac"]) * 100.0
+    q = float(res["quality_score_q"])
+    q25 = float(res["top25_curated_q"])
+    wrist = bool(res["has_wrist_cam"])
+    lines = [
+        f"# EquiFuse Stage-0 HuggingFace Audit — `{res['repo_id']}`",
+        "",
+        f"- **Audited:** `{res['audited_episodes']:,}` episodes (`{res['audited_frames']:,}` frames, `{res['audited_hours']:.2f} h`, shards `{res['shards_audited']}`, `{res['fps']:.1f} Hz`)",
+        f"- **Dead / Frozen (`<5 mm` over 1.6 s):** **`{dead:.1f}%`** | **Static (`<2 cm`):** **`{st:.1f}%`** | **Active Large Reach (`>=8 cm`):** **`{lg:.1f}%`**",
+        f"- **Stage-0 Quality Score (`q = Large - 0.75*Static`):** **`{q:+.3f}`**  →  **Top-25% Curated `q`:** **`{q25:+.3f}`**",
+        f"- **Effective Active Hours (`1 - Static`):** `{res['effective_active_hours']:.2f} h` / `{res['audited_hours']:.2f} h` raw | **Episodes ≥30% Static:** `{float(res['frac_eps_over_30pct_static'])*100:.1f}%`",
+        f"- **Physical Wrist Camera:** `{'YES' if wrist else 'NO — Fixed Camera Only (Enable EquiFuse Software Eye-in-Hand!)'}` (cams: `{res['cams']}`)",
+        "",
+        "---",
+        "*Reproduced with zero video downloads via `equifuse-audit --hf`. Need high-purity, Stage-0 audited multi-view & wrench datasets? Visit **https://dataclue.app**.*",
+    ]
+    return "\n".join(lines)
+
+
 def _make_demo_report() -> AuditReport:
     rng = np.random.default_rng(0)
     ee_eps, wrench_eps, finger_eps = [], [], []
@@ -434,15 +579,33 @@ def _make_demo_report() -> AuditReport:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     parser = argparse.ArgumentParser(
         prog="equifuse-audit",
-        description="Stage 0 Embodied Data Auditor (OpenFindings Papers 1-8 | dataclue.app)",
+        description="Stage 0 Embodied Data Auditor (OpenFindings Papers 1-11 | dataclue.app)",
     )
-    parser.add_argument("path", nargs="?", help="Path to directory of .npz episode files (or use --demo)")
+    parser.add_argument("path", nargs="?", help="Path to directory of .npz episode files (or use --demo / --hf)")
+    parser.add_argument("--hf", type=str, default=None, help="Audit a HuggingFace LeRobot dataset repo (Parquet only, zero video download)")
+    parser.add_argument("--state-col", type=str, default="observation.state", help="Cartesian EE column in Parquet (default: observation.state)")
+    parser.add_argument("--xyz-slice", type=str, default="0:3", help="Slice `start:end` for 3D meter XYZ coords (default: 0:3)")
+    parser.add_argument("--max-shards", type=int, default=10, help="Max evenly spaced Parquet shards to audit for --hf (0 = all, default: 10)")
     parser.add_argument("--demo", action="store_true", help="Run a built-in synthetic fixed-camera robot audit demo")
     parser.add_argument("--hz", type=float, default=10.0, help="Episode sampling frequency in Hz (default: 10.0)")
     parser.add_argument("--has-wrist-cam", action="store_true", help="Set if robot has physical eye-in-hand wrist cameras")
     parser.add_argument("--calibrated", action="store_true", help="Set if fixed camera intrinsics/extrinsics are calibrated")
     parser.add_argument("--json", action="store_true", help="Output raw JSON instead of Markdown")
     args = parser.parse_args(argv)
+
+    if args.hf:
+        s0, s1 = [int(x) for x in args.xyz_slice.split(":")]
+        res = audit_hf_lerobot(
+            args.hf,
+            state_col=args.state_col,
+            xyz_slice=(s0, s1),
+            max_shards=None if args.max_shards <= 0 else args.max_shards,
+        )
+        if args.json:
+            print(json.dumps(res, indent=2))
+        else:
+            print(_format_hf_report_md(res))
+        return
 
     if args.demo or not args.path:
         report = _make_demo_report()

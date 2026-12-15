@@ -35,7 +35,23 @@ Plugged **`equifuse.CalibratedSoftWrist`** directly into official **`lerobot/smo
 
 ---
 
-## Live MuJoCo Demo & What's New in `v0.3.0` (Papers 9, 10 & 11)
+## NEW (`v0.3.1`): HuggingFace LeRobot "Stillness Tax" Leaderboard (14 Datasets · 23,337 Episodes · 83.1 h)
+
+Audited directly from HuggingFace Parquet metadata (**zero video downloads**) in verified **3D Cartesian meters** over our 1.6 s Paper 10 horizon — **[Read the Full 14-Dataset Leaderboard & Risk Matrix](docs/lerobot_stillness_leaderboard.md)**:
+
+![HuggingFace LeRobot Stage-0 Stillness Tax Leaderboard](assets/fig_lerobot_stillness_leaderboard.png)
+
+Reproduce any row on your laptop in **3 seconds** (zero MP4 downloads):
+
+```bash
+pip install "git+https://github.com/OpenFindings/equifuse.git" pyarrow huggingface_hub
+equifuse-audit --hf lerobot/stanford_robocook
+equifuse-audit --hf lerobot/droid_1.0.1 --state-col observation.state.cartesian_position --max-shards 10
+```
+
+---
+
+## Live MuJoCo Demo & What's New in `v0.3.x` (Papers 9, 10 & 11)
 
 ![EquiFuse-Zero Live MuJoCo Demo — Software Eye-in-Hand & Wrench Aux-Only](assets/equifuse_demo.gif)
 

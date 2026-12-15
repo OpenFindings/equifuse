@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "equifuse"
-version = "0.3.0"
+version = "0.3.1"
 description = "Software Eye-in-Hand, Zero-Hardware Causal Duality & Effective Scaling Curation for Robotic Manipulation (LeRobot, ACT, Diffusion, VLA)"
 readme = "README.md"
 license = {text = "Apache-2.0"}
@@ -38,6 +38,7 @@ dependencies = [
 
 [project.optional-dependencies]
 parquet = ["pyarrow>=12.0"]
+hf = ["pyarrow>=12.0", "huggingface_hub>=0.23"]
 dev = ["pytest>=7.0"]
 
 [project.scripts]

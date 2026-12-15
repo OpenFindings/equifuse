@@ -14,6 +14,7 @@ from .auditor import (
     EpisodeQualityScore,
     audit_dataset,
     audit_episodes_arrays,
+    audit_hf_lerobot,
     curate_episodes_by_quality,
     score_episode_motion,
 )
@@ -22,7 +23,7 @@ from .foveator import CalibratedSoftWrist, SpatialFoveator, frozen_backbone_forw
 from .photometric import GeometryPreservingPhotometricAug
 from .wrapper import EquiFuseConfig, EquiFuseWrapper
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 __all__ = [
     "__version__",
@@ -38,6 +39,7 @@ __all__ = [
     "EpisodeQualityScore",
     "audit_dataset",
     "audit_episodes_arrays",
+    "audit_hf_lerobot",
     "score_episode_motion",
     "curate_episodes_by_quality",
 ]
