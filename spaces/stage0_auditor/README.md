@@ -1,14 +1,14 @@
 ---
 title: DataClue Stage-0 Robotics Data Auditor
 emoji: 🔬
-colorFrom: teal
-colorTo: slate
+colorFrom: green
+colorTo: blue
 sdk: gradio
 sdk_version: 5.9.1
 app_file: app.py
 pinned: true
 license: apache-2.0
-short_description: 3-second zero-video Stillness Tax & quality audit for LeRobot & VLA datasets
+short_description: 3-second zero-video Stillness Tax audit for LeRobot & VLAs
 ---
 
 # DataClue Stage-0 Robotics Data Auditor
