@@ -35,7 +35,20 @@ Plugged **`equifuse.CalibratedSoftWrist`** directly into official **`lerobot/smo
 
 ---
 
-## NEW (`v0.3.1`): HuggingFace LeRobot "Stillness Tax" Leaderboard (14 Datasets · 23,337 Episodes · 83.1 h)
+## NEW (Paper 12, [`or:2026:ea78fb95`](https://openfindings.org/papers/or:2026:ea78fb95)): Independent 50.75M-Frame Stage-0 Audit of `RoboCap-10k` (65,572 Episodes · 475.8 h)
+
+First independent zero-video Parquet audit of [`groundedsi/RoboCap-10k`](https://huggingface.co/datasets/groundedsi/RoboCap-10k) across 20 evenly spaced LeRobot v3.0 shards (803 devices, 14 industries) — **[Read Full Report & 20-Shard Download Guide](docs/robocap10k_stage0_audit.md)**:
+
+![RoboCap-10k 50.75M-Frame Stage-0 Audit](assets/fig_robocap10k_industry_and_illusion.png)
+
+- **Verified Quality (`3.9×` Cleaner Than Raw Ego Video):** `12.24%` head-rig stillness vs. `47.4%` in raw `Gen-HumanEgo`, with `100.0%` SLAM validity, `0.22%` hand interpolation, and `0.03%` 3D glitches across 50.75M frames.
+- **The Ego-Motion Stillness Illusion:** Moving to SLAM world coordinates raises stillness `12.24% → 15.84%` (`z = 86.2`) and **doubles frozen `<5 mm` frames (`1.47% → 2.94%`)**; `17.0%` of episodes hide `≥10 pp` of world stillness behind head motion.
+- **The Long-Episode Stillness Law (`3.17×`):** Stillness climbs monotonically `9.8%` (`10–15 s`) → `30.9%` (`>180 s`); bottom-25% episodes burn **155.3 h (`32.6%` of frames)** at `q = -0.05`, while top-25% curated (`86.8 h`) hits `0.6%` static & `q = +0.88`.
+- **2.67× Shard Spread & Paper 3 Law (`ρ = +0.786`):** Download `shard-0173` (`q = +0.55`) before `shard-0043` (`q = +0.21`), and verify human 6-DoF head–hand coupling at 50M-frame scale (`Spearman ρ = +0.786`, `n = 65,572`).
+
+---
+
+## HuggingFace LeRobot "Stillness Tax" Leaderboard (14 Datasets · 23,337 Episodes · 83.1 h)
 
 Audited directly from HuggingFace Parquet metadata (**zero video downloads**) in verified **3D Cartesian meters** over our 1.6 s Paper 10 horizon — **[Read the Full 14-Dataset Leaderboard & Risk Matrix](docs/lerobot_stillness_leaderboard.md)**:
 
