@@ -7,12 +7,12 @@
 [![Open In Colab: ACT x ALOHA](https://img.shields.io/badge/Colab-ACT%20%C3%97%20ALOHA%20Insertion-F9AB00?logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/OpenFindings/equifuse/blob/main/examples/colab_act_aloha_insertion_equifuse.ipynb)
 [![HF Space: Live 3s Stage-0 Auditor](https://img.shields.io/badge/🤗%20Live%20Space-Stage--0%20Data%20Auditor-0f766e.svg)](https://huggingface.co/spaces/dataclue-ai/stage0-robotics-data-auditor)
 [![HF Model: 90% SmolVLA-EquiFuse](https://img.shields.io/badge/🤗%20Model-smolvla--libero--equifuse%20(90%25)-yellow.svg)](https://huggingface.co/dataclue-ai/smolvla-libero-object-equifuse)
-[![Papers 8-12: OpenFindings](https://img.shields.io/badge/Papers%208--12-OpenFindings-orange.svg)](https://openfindings.org/papers/or:2026:ea78fb95)
+[![Papers 8-13: OpenFindings](https://img.shields.io/badge/Papers%208--13-OpenFindings-orange.svg)](https://openfindings.org/papers/or:2026:974c1ab0)
 [![Powered by dataclue.app](https://img.shields.io/badge/Datasets%20%26%20SDK-dataclue.app-purple.svg)](https://dataclue.app)
 
 > **Replace physical moving wrist cameras & 6-axis force/torque sensors with ZERO extra hardware at deployment — even under 100% static occlusion via Active Head + Live-Pose Software Eye-in-Hand — in 5 lines of PyTorch.**
 
-Backed by a **12-study empirical program** ([Paper 8: EquiFuse (`or:2026:ddb2ff7c`)](https://openfindings.org/papers/or:2026:ddb2ff7c) | [Paper 9: EquiFuse v2 (`or:2026:96e53aa9`)](https://openfindings.org/papers/or:2026:96e53aa9) | [Paper 10: Effective Scaling Law (`or:2026:ef7643df`)](https://openfindings.org/papers/or:2026:ef7643df) | [Paper 11: Active EquiFuse (`or:2026:b712dd79`)](https://openfindings.org/papers/or:2026:b712dd79) | [Paper 12: RoboCap-10k 50M-Frame Audit (`or:2026:ea78fb95`)](https://openfindings.org/papers/or:2026:ea78fb95) | [Flagship Monograph (`or:2026:898944d5`)](https://openfindings.org/papers/or:2026:898944d5)) by **Ada Mao ([dataclue.app](https://dataclue.app))** & **Google Gemini4 Neon**.
+Backed by a **13-study empirical program** ([Paper 8: EquiFuse (`or:2026:ddb2ff7c`)](https://openfindings.org/papers/or:2026:ddb2ff7c) | [Paper 9: EquiFuse v2 (`or:2026:96e53aa9`)](https://openfindings.org/papers/or:2026:96e53aa9) | [Paper 10: Effective Scaling Law (`or:2026:ef7643df`)](https://openfindings.org/papers/or:2026:ef7643df) | [Paper 11: Active EquiFuse (`or:2026:b712dd79`)](https://openfindings.org/papers/or:2026:b712dd79) | [Paper 12: RoboCap-10k 50M-Frame Audit (`or:2026:ea78fb95`)](https://openfindings.org/papers/or:2026:ea78fb95) | [Paper 13: RoboCap-10k × Real AgiBot G2 Transfer (`or:2026:974c1ab0`)](https://openfindings.org/papers/or:2026:974c1ab0) | [Flagship Monograph (`or:2026:898944d5`)](https://openfindings.org/papers/or:2026:898944d5)) by **Ada Mao ([dataclue.app](https://dataclue.app))** & **Google Gemini4 Neon**.
 
 ---
 
@@ -24,6 +24,17 @@ Real unscripted industrial footage from [`groundedsi/RoboCap-10k`](https://huggi
 
 - **Try the Live 3-Second Robotics Data Auditor (Free ZeroGPU Space):** [huggingface.co/spaces/dataclue-ai/stage0-robotics-data-auditor](https://huggingface.co/spaces/dataclue-ai/stage0-robotics-data-auditor)
 - **Download Our 65,572-Episode RoboCap-10k Stage-0 Quality Index:** [huggingface.co/datasets/dataclue-ai/RoboCap-10k-Stage0-Index](https://huggingface.co/datasets/dataclue-ai/RoboCap-10k-Stage0-Index)
+
+---
+
+## NEW (Paper 13, [`or:2026:974c1ab0`](https://openfindings.org/papers/or:2026:974c1ab0)): Does `RoboCap-10k` Actually Boost a Real Humanoid (`AgiBot G2`)? (9-Arm Benchmark)
+
+First controlled cross-embodiment transfer benchmark of **`groundedsi/RoboCap-10k` → real `AgiBotWorld2026 G2`** (9 frozen-`dinov2_vits14` arms `R0`–`R8`, 41 unseen-task real OOD episodes, 10,000-resample paired bootstrap) — **[Read Full Paper 13 Report](docs/paper13_robocap_agibot.md)**:
+
+![Paper 13: 9-Arm Real-Humanoid Transfer Benchmark & Goldilocks Curation Law](assets/fig_p13_goldilocks_and_equifuse.png)
+
+- **Naive `RoboCap-10k` Co-Training = Zero OOD Transfer; 5-Line `EquiFuse v2` Unlocks `-0.342 cm` (`p < 0.0001***`) & 21× Data Efficiency:** Unfiltered `RoboCap-10k` without `EquiFuse` (`R2`) ties pure robot training (`2.778` vs. `2.764 cm`, `p = 0.91`). Adding 5-line **`EquiFuse v2`** on the **exact same 0.35 hours (`R4`)** slashes OOD error to **`2.422 cm` (`p < 0.0001***`)**, boosts `<5 cm` accuracy **`68.8% → 72.1%` (`p = 0.004**`)**, cuts static drift **`-75%` (`0.728 → 0.177 cm`)**, and matches Paper 10's **7.50 h `Gen-HumanEgo`** with **21× fewer human hours**.
+- **The Goldilocks Curation Law (Both Extremes Fail):** Dirty shard tails (`R1`, `shard-0043` Bot-25%, `42.5%` static) collapse OOD large-reach gain to **`-5.07%`** and direction cosine to **`+0.006`** (`p = 0.003**`); while extreme over-curation (`R3`, `0.12%` static, `95.5%` large, `3×` robot action std) triggers an **Over-Curation Drift Trap** (`1.084 cm` drift, `3.091 cm` error, `p = 0.0076**`). Two-sided Goldilocks Bandpass + `EquiFuse v2` (`R4`: `2.422 cm***`; `R8`: **`72.6% <5 cm`**, `p = 0.0002***`) beats both cliffs!
 
 ---
 
