@@ -224,46 +224,56 @@ def _grade_and_advice(summary: Dict[str, Any], has_wrist_cam: Optional[bool], ca
     return grade, badge_col, verdict, flags
 
 
-def _render_cards_html(name: str, summary: Dict[str, Any], grade: str, col: str, verdict: str, has_wrist: Optional[bool]) -> str:
+def _render_cards_html(name: str, summary: Dict[str, Any], grade: str, col: str, verdict: str, has_wrist: Optional[bool], is_sample: bool = False) -> str:
     wrist_str = "YES" if has_wrist is True else ("NO (Fixed Cam!)" if has_wrist is False else "Unknown")
-    wrist_col = "#0d9488" if has_wrist is True else ("#dc2626" if has_wrist is False else "#64748b")
+    wrist_col = "#2dd4bf" if has_wrist is True else ("#fb7185" if has_wrist is False else "#94a3b8")
+    sample_pill = (
+        '<span style="background:rgba(45,212,191,0.14);color:#2dd4bf;border:1px solid rgba(45,212,191,0.35);'
+        'font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700;margin-left:8px;">PRELOADED LIVE DEMO · CLICK AUDIT TO RUN ANY REPO</span>'
+        if is_sample else
+        '<span style="background:rgba(56,189,248,0.14);color:#38bdf8;border:1px solid rgba(56,189,248,0.35);'
+        'font-size:11px;padding:2px 8px;border-radius:999px;font-weight:700;margin-left:8px;">LIVE ZERO-VIDEO AUDIT</span>'
+    )
     return f"""
-    <div style="font-family:Inter,system-ui,sans-serif;border:1px solid #e2e8f0;border-radius:12px;padding:16px;background:#ffffff;">
+    <div style="font-family:Inter,system-ui,sans-serif;border:1px solid #1e293b;border-radius:14px;padding:16px 18px;background:linear-gradient(145deg,#0b1120 0%,#0f172a 100%);color:#f8fafc;">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
         <div>
-          <div style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#64748b;font-weight:700;">DataClue Stage-0 Diagnostic Report</div>
-          <div style="font-size:20px;font-weight:800;color:#0f172a;margin-top:2px;">{name}</div>
-          <div style="font-size:13px;color:#475569;margin-top:2px;">{summary['n_episodes']:,} episodes · {summary['n_frames']:,} frames · {summary['audited_hours']:.2f} h @ {summary['fps']:.1f} Hz · {verdict}</div>
+          <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
+            <span style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;font-weight:700;">DataClue Stage-0 Diagnostic Report</span>
+            {sample_pill}
+          </div>
+          <div style="font-size:20px;font-weight:800;color:#ffffff;margin-top:4px;">{name}</div>
+          <div style="font-size:13px;color:#cbd5e1;margin-top:2px;">{summary['n_episodes']:,} episodes · {summary['n_frames']:,} frames · {summary['audited_hours']:.2f} h @ {summary['fps']:.1f} Hz · <span style="color:#f8fafc;font-weight:600;">{verdict}</span></div>
         </div>
-        <div style="background:{col};color:#fff;border-radius:12px;padding:8px 20px;text-align:center;min-width:86px;">
-          <div style="font-size:11px;opacity:.9;font-weight:700;">GRADE</div>
+        <div style="background:{col};color:#ffffff;border-radius:12px;padding:8px 20px;text-align:center;min-width:84px;box-shadow:0 4px 18px rgba(0,0,0,0.35);">
+          <div style="font-size:10px;opacity:.92;font-weight:700;letter-spacing:.08em;">GRADE</div>
           <div style="font-size:28px;font-weight:900;line-height:1.05;">{grade}</div>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;">
-        <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:10px;">
-          <div style="font-size:11px;color:#991b1b;font-weight:700;">DEAD / FROZEN (&lt;5 mm)</div>
-          <div style="font-size:22px;font-weight:800;color:#b91c1c;">{summary['dead_5mm_frac']*100:.1f}%</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;">
+        <div style="background:rgba(244,63,94,0.10);border:1px solid rgba(244,63,94,0.30);border-radius:10px;padding:10px 12px;">
+          <div style="font-size:10.5px;color:#fda4af;font-weight:700;letter-spacing:.04em;">DEAD / FROZEN (&lt;5 mm)</div>
+          <div style="font-size:22px;font-weight:800;color:#fb7185;margin-top:2px;">{summary['dead_5mm_frac']*100:.1f}%</div>
         </div>
-        <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:10px;">
-          <div style="font-size:11px;color:#9a3412;font-weight:700;">STILLNESS TAX (&lt;2 cm)</div>
-          <div style="font-size:22px;font-weight:800;color:#c2410c;">{summary['static_2cm_frac']*100:.1f}%</div>
+        <div style="background:rgba(249,115,22,0.10);border:1px solid rgba(249,115,22,0.30);border-radius:10px;padding:10px 12px;">
+          <div style="font-size:10.5px;color:#fdba74;font-weight:700;letter-spacing:.04em;">STILLNESS TAX (&lt;2 cm)</div>
+          <div style="font-size:22px;font-weight:800;color:#fb923c;margin-top:2px;">{summary['static_2cm_frac']*100:.1f}%</div>
         </div>
-        <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:9px;padding:10px;">
-          <div style="font-size:11px;color:#115e59;font-weight:700;">ACTIVE LARGE (&ge;8 cm)</div>
-          <div style="font-size:22px;font-weight:800;color:#0d9488;">{summary['large_8cm_frac']*100:.1f}%</div>
+        <div style="background:rgba(20,184,166,0.10);border:1px solid rgba(20,184,166,0.30);border-radius:10px;padding:10px 12px;">
+          <div style="font-size:10.5px;color:#99f6e4;font-weight:700;letter-spacing:.04em;">ACTIVE LARGE (&ge;8 cm)</div>
+          <div style="font-size:22px;font-weight:800;color:#2dd4bf;margin-top:2px;">{summary['large_8cm_frac']*100:.1f}%</div>
         </div>
-        <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:10px;">
-          <div style="font-size:11px;color:#334155;font-weight:700;">QUALITY q (RAW &rarr; TOP-25%)</div>
-          <div style="font-size:20px;font-weight:800;color:#0f172a;">{summary['quality_score_q']:+.2f} &rarr; <span style="color:#0d9488;">{summary['top25_curated_q']:+.2f}</span></div>
+        <div style="background:rgba(148,163,184,0.08);border:1px solid #334155;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:10.5px;color:#cbd5e1;font-weight:700;letter-spacing:.04em;">QUALITY q (RAW &rarr; TOP-25%)</div>
+          <div style="font-size:20px;font-weight:800;color:#f8fafc;margin-top:2px;">{summary['quality_score_q']:+.2f} &rarr; <span style="color:#2dd4bf;">{summary['top25_curated_q']:+.2f}</span></div>
         </div>
-        <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:10px;">
-          <div style="font-size:11px;color:#334155;font-weight:700;">EFFECTIVE ACTIVE HOURS</div>
-          <div style="font-size:20px;font-weight:800;color:#0f172a;">{summary['effective_active_hours']:.2f}h <span style="font-size:12px;color:#64748b;">/ {summary['audited_hours']:.2f}h</span></div>
+        <div style="background:rgba(148,163,184,0.08);border:1px solid #334155;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:10.5px;color:#cbd5e1;font-weight:700;letter-spacing:.04em;">EFFECTIVE ACTIVE HOURS</div>
+          <div style="font-size:20px;font-weight:800;color:#f8fafc;margin-top:2px;">{summary['effective_active_hours']:.2f}h <span style="font-size:12px;color:#94a3b8;">/ {summary['audited_hours']:.2f}h</span></div>
         </div>
-        <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:9px;padding:10px;">
-          <div style="font-size:11px;color:#334155;font-weight:700;">PHYSICAL WRIST CAM</div>
-          <div style="font-size:17px;font-weight:800;color:{wrist_col};margin-top:3px;">{wrist_str}</div>
+        <div style="background:rgba(148,163,184,0.08);border:1px solid #334155;border-radius:10px;padding:10px 12px;">
+          <div style="font-size:10.5px;color:#cbd5e1;font-weight:700;letter-spacing:.04em;">PHYSICAL WRIST CAM</div>
+          <div style="font-size:16px;font-weight:800;color:{wrist_col};margin-top:4px;">{wrist_str}</div>
         </div>
       </div>
     </div>
@@ -271,69 +281,96 @@ def _render_cards_html(name: str, summary: Dict[str, Any], grade: str, col: str,
 
 
 def _make_diagnostic_figure(name: str, summary: Dict[str, Any], df: pd.DataFrame) -> plt.Figure:
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(14.0, 4.1), gridspec_kw={"width_ratios": [1.15, 1.15, 0.95], "wspace": 0.28})
+    bg_fig = "#0b1120"
+    bg_ax = "#111827"
+    fg = "#f1f5f9"
+    muted = "#94a3b8"
+    grid_c = "#334155"
+
+    fig, (ax1, ax2, ax3) = plt.subplots(
+        1, 3, figsize=(13.6, 3.85),
+        gridspec_kw={"width_ratios": [1.18, 1.12, 0.92], "wspace": 0.28},
+        facecolor=bg_fig,
+    )
+    for ax in (ax1, ax2, ax3):
+        ax.set_facecolor(bg_ax)
+        ax.tick_params(colors=muted, labelsize=8.3)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.spines["left"].set_color(grid_c)
+        ax.spines["bottom"].set_color(grid_c)
 
     # Panel 1: Stacked Motion Composition vs Reference Benchmarks
     bars = [
         ("This Dataset", summary["dead_5mm_frac"]*100, (summary["static_2cm_frac"] - summary["dead_5mm_frac"])*100, summary["small_2_8cm_frac"]*100, summary["large_8cm_frac"]*100),
         ("DROID 1.0.1 (Ref)", 3.0, 7.8, 33.9, 55.3),
-        ("RoboCap-10k World (Ref)", 2.9, 12.9, 34.2, 50.0),
-        ("Gen-HumanEgo Raw (Ref)", 0.0, 47.4, 34.8, 17.8),
-        ("Stanford RoboCook (Ref)", 52.4, 10.7, 29.5, 7.4),
+        ("RoboCap-10k World", 2.9, 12.9, 34.2, 50.0),
+        ("Gen-HumanEgo Raw", 0.0, 47.4, 34.8, 17.8),
+        ("Stanford RoboCook", 52.4, 10.7, 29.5, 7.4),
     ]
     y = np.arange(len(bars))[::-1]
     for yi, (lbl, b1, b2, b3, b4) in zip(y, bars):
-        ax1.barh(yi, b1, height=0.62, color="#b91c1c", edgecolor="white", linewidth=0.5)
-        ax1.barh(yi, b2, left=b1, height=0.62, color="#f97316", edgecolor="white", linewidth=0.5)
-        ax1.barh(yi, b3, left=b1+b2, height=0.62, color="#cbd5e1", edgecolor="white", linewidth=0.5)
-        ax1.barh(yi, b4, left=b1+b2+b3, height=0.62, color="#0d9488", edgecolor="white", linewidth=0.5)
-        ax1.text(101.5, yi, f"{b1+b2:.1f}%", va="center", ha="left", fontsize=8.2, fontweight="bold" if yi == len(bars)-1 else "normal", color="#991b1b" if b1+b2 >= 20 else "#334155")
+        ax1.barh(yi, b1, height=0.60, color="#ef4444", edgecolor=bg_ax, linewidth=0.6)
+        ax1.barh(yi, b2, left=b1, height=0.60, color="#f97316", edgecolor=bg_ax, linewidth=0.6)
+        ax1.barh(yi, b3, left=b1+b2, height=0.60, color="#475569", edgecolor=bg_ax, linewidth=0.6)
+        ax1.barh(yi, b4, left=b1+b2+b3, height=0.60, color="#14b8a6", edgecolor=bg_ax, linewidth=0.6)
+        ax1.text(
+            101.8, yi, f"{b1+b2:.1f}%", va="center", ha="left", fontsize=8.4,
+            fontweight="bold" if yi == len(bars)-1 else "normal",
+            color="#fb7185" if b1+b2 >= 20 else "#cbd5e1",
+        )
     ax1.set_yticks(y)
-    ax1.set_yticklabels([b[0] for b in bars], fontsize=8.3)
+    ax1.set_yticklabels([b[0] for b in bars], fontsize=8.4, color=fg)
     ax1.get_yticklabels()[0].set_fontweight("bold")
-    ax1.set_xlim(0, 117)
-    ax1.set_xlabel("Frame Motion Composition (%)", fontsize=8.8, fontweight="bold")
-    ax1.set_title("A. Stillness Tax vs. Industry Refs", fontsize=10.0, fontweight="bold", loc="left")
-    ax1.spines["top"].set_visible(False)
-    ax1.spines["right"].set_visible(False)
+    ax1.get_yticklabels()[0].set_color("#2dd4bf")
+    ax1.set_xlim(0, 118)
+    ax1.set_xlabel("Frame Motion Composition (%)", fontsize=8.6, fontweight="bold", color=fg)
+    ax1.set_title("A. Stillness Tax vs. Industry Refs", fontsize=10.0, fontweight="bold", loc="left", color=fg, pad=8)
     leg = [
-        mpatches.Patch(color="#b91c1c", label="<5 mm"),
+        mpatches.Patch(color="#ef4444", label="<5 mm"),
         mpatches.Patch(color="#f97316", label="0.5–2 cm"),
-        mpatches.Patch(color="#cbd5e1", label="2–8 cm"),
-        mpatches.Patch(color="#0d9488", label="≥8 cm"),
+        mpatches.Patch(color="#475569", label="2–8 cm"),
+        mpatches.Patch(color="#14b8a6", label="≥8 cm"),
     ]
-    ax1.legend(handles=leg, loc="lower center", bbox_to_anchor=(0.45, -0.32), ncol=4, frameon=False, fontsize=7.6)
+    l1 = ax1.legend(handles=leg, loc="lower center", bbox_to_anchor=(0.45, -0.34), ncol=4, frameon=False, fontsize=7.8)
+    for t in l1.get_texts():
+        t.set_color("#cbd5e1")
 
     # Panel 2: Episode-Level Stillness Histogram
     st_pct = df["static_2cm"].values * 100.0
-    ax2.hist(st_pct, bins=np.linspace(0, 100, 21), color="#0284c7", alpha=0.82, edgecolor="white", linewidth=0.6)
-    ax2.axvline(30.0, color="#dc2626", linestyle="--", linewidth=1.3)
-    ax2.text(32.0, ax2.get_ylim()[1] * 0.88, f"≥30% Static Tail:\n{summary['eps_ge_30pct_static']*100:.1f}% of eps", fontsize=8.0, fontweight="bold", color="#b91c1c", va="top")
-    ax2.set_xlabel("Per-Episode Static Frame % (<2 cm)", fontsize=8.8, fontweight="bold")
-    ax2.set_ylabel("Episode Count", fontsize=8.8, fontweight="bold")
-    ax2.set_title("B. Episode Stillness Distribution", fontsize=10.0, fontweight="bold", loc="left")
-    ax2.spines["top"].set_visible(False)
-    ax2.spines["right"].set_visible(False)
-    ax2.grid(axis="y", linestyle="--", alpha=0.3)
+    ax2.hist(st_pct, bins=np.linspace(0, 100, 21), color="#38bdf8", alpha=0.85, edgecolor=bg_ax, linewidth=0.6)
+    ax2.axvline(30.0, color="#fb7185", linestyle="--", linewidth=1.4)
+    ax2.text(
+        32.5, ax2.get_ylim()[1] * 0.88,
+        f"≥30% Static Tail:\n{summary['eps_ge_30pct_static']*100:.1f}% of eps",
+        fontsize=8.2, fontweight="bold", color="#fda4af", va="top",
+    )
+    ax2.set_xlabel("Per-Episode Static Frame % (<2 cm)", fontsize=8.6, fontweight="bold", color=fg)
+    ax2.set_ylabel("Episode Count", fontsize=8.6, fontweight="bold", color=fg)
+    ax2.set_title("B. Episode Stillness Distribution", fontsize=10.0, fontweight="bold", loc="left", color=fg, pad=8)
+    ax2.grid(axis="y", linestyle="--", color=grid_c, alpha=0.45)
 
     # Panel 3: Raw 100% vs Top-25% Curated Quality Score q
     vals = [summary["quality_score_q"], summary["top25_curated_q"]]
-    cols = ["#dc2626" if vals[0] < 0 else "#f59e0b", "#0d9488"]
-    ax3.axhline(0.0, color="#334155", linewidth=0.9)
-    bars3 = ax3.bar(["Raw 100%", "Stage-0\nTop-25%"], vals, width=0.52, color=cols, edgecolor="white")
+    cols = ["#f43f5e" if vals[0] < 0 else "#f59e0b", "#14b8a6"]
+    ax3.axhline(0.0, color="#64748b", linewidth=1.0)
+    bars3 = ax3.bar(["Raw 100%", "Stage-0\nTop-25%"], vals, width=0.50, color=cols, edgecolor=bg_ax)
     for b, v in zip(bars3, vals):
-        ax3.text(b.get_x() + b.get_width() / 2.0, v + (0.04 if v >= 0 else -0.08), f"{v:+.2f}", ha="center", va="bottom" if v >= 0 else "top", fontsize=9.5, fontweight="bold")
-    lo = min(-0.25, min(vals) - 0.18)
-    hi = max(0.35, max(vals) + 0.18)
+        ax3.text(
+            b.get_x() + b.get_width() / 2.0,
+            v + (0.04 if v >= 0 else -0.05),
+            f"{v:+.2f}", ha="center", va="bottom" if v >= 0 else "top",
+            fontsize=9.6, fontweight="bold", color=fg,
+        )
+    lo = min(-0.28, min(vals) - 0.18)
+    hi = max(0.38, max(vals) + 0.18)
     ax3.set_ylim(lo, hi)
-    ax3.set_ylabel("Quality Score q = Large − 0.75·Static", fontsize=8.8, fontweight="bold")
-    ax3.set_title("C. Stage-0 Curation Lift", fontsize=10.0, fontweight="bold", loc="left")
-    ax3.spines["top"].set_visible(False)
-    ax3.spines["right"].set_visible(False)
-    ax3.grid(axis="y", linestyle="--", alpha=0.3)
+    ax3.set_ylabel("Quality Score q = Large − 0.75·Static", fontsize=8.6, fontweight="bold", color=fg)
+    ax3.set_title("C. Stage-0 Curation Lift", fontsize=10.0, fontweight="bold", loc="left", color=fg, pad=8)
+    ax3.grid(axis="y", linestyle="--", color=grid_c, alpha=0.45)
 
-    fig.suptitle(f"DataClue Stage-0 Physical Audit — {name}", fontsize=11.4, fontweight="bold", y=0.99)
-    plt.subplots_adjust(left=0.14, right=0.98, top=0.84, bottom=0.22)
+    fig.suptitle(f"DataClue Stage-0 Physical Audit — {name}", fontsize=11.4, fontweight="bold", color=fg, y=0.98)
+    plt.subplots_adjust(left=0.13, right=0.98, top=0.83, bottom=0.23)
     return fig
 
 
@@ -543,26 +580,60 @@ def _gradio_major() -> int:
         return 5
 
 
+def _build_default_tab1_outputs():
+    """Instant pre-populated real audit of lerobot/stanford_robocook so embeds never show empty gray boxes!"""
+    sample_p = DATA_DIR / "default_robocook_sample.json"
+    if not sample_p.exists():
+        return "", None, "", pd.DataFrame(), None, None
+    raw = json.loads(sample_p.read_text(encoding="utf-8"))
+    repo_id = raw["repo_id"]
+    summary = raw["summary"]
+    has_wrist = raw.get("has_wrist_cam", False)
+    cams = raw.get("cams", [])
+    df_hist = pd.DataFrame({"static_2cm": raw["static_2cm_all"]})
+    df_top50 = pd.DataFrame(raw["top50_rows"])
+
+    grade, col, verdict, flags = _grade_and_advice(summary, has_wrist, cams)
+    cards = _render_cards_html(repo_id, summary, grade, col, verdict, has_wrist, is_sample=True)
+    fig = _make_diagnostic_figure(repo_id, summary, df_hist)
+    advice = (
+        "### Detected Risks & Recommended Recipe (`Preloaded Real Audit` · Pick any preset or enter any repo above & click **Audit in 3s**)\n\n"
+        + "\n".join(f"- {fl}" for fl in flags)
+    )
+    # Write instant downloadable sample CSV & JSON
+    tmp_dir = Path(tempfile.mkdtemp(prefix="stage0_default_"))
+    csv_p = tmp_dir / "stanford_robocook_top50_sample.csv"
+    json_p = tmp_dir / "stanford_robocook_stage0_summary.json"
+    df_top50.to_csv(csv_p, index=False)
+    json_p.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    return cards, fig, advice, df_top50, str(csv_p), str(json_p)
+
+
+def _run_private_with_visibility(file_obj, fps, state_col, xyz_slice_str, has_wrist_choice):
+    cards, fig, advice, df_top, csv_p = run_private_file_audit(file_obj, fps, state_col, xyz_slice_str, has_wrist_choice)
+    return gr.update(visible=True), cards, fig, advice, df_top, csv_p
+
+
 def build_demo() -> gr.Blocks:
     theme = gr.themes.Soft(primary_hue="teal", neutral_hue="slate")
     blocks_kwargs = {"title": "DataClue Stage-0 Robotics Data Auditor"}
     if _gradio_major() < 6:
         blocks_kwargs["theme"] = theme
+
+    def_cards, def_fig, def_advice, def_df, def_csv, def_json = _build_default_tab1_outputs()
+
     with gr.Blocks(**blocks_kwargs) as demo:
         gr.HTML(
             """
-            <div style="background:linear-gradient(135deg,#0f172a 0%,#0f766e 100%);color:#fff;padding:22px 26px;border-radius:14px;margin-bottom:12px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-                <div>
-                  <div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#99f6e4;font-weight:700;">Powered by dataclue.app &middot; OpenFindings Papers 1–12 &middot; equifuse v0.3.1</div>
-                  <h1 style="margin:4px 0 6px 0;font-size:26px;font-weight:900;color:#ffffff;">🔬 Stage-0 Robotics Data Auditor</h1>
-                  <div style="font-size:14px;color:#e2e8f0;max-width:780px;">
-                    Measure the <b>Stillness Tax (&lt;2 cm / &lt;5 mm)</b>, <b>Effective Active Hours</b>, and <b>Wrist-Camera OOD Risk</b> of any HuggingFace LeRobot dataset or private trajectory file in <b>3 seconds — ZERO video downloads</b>.
-                  </div>
+            <div style="background:linear-gradient(135deg,#0b1120 0%,#0f172a 60%,#115e59 100%);border:1px solid #1e293b;color:#fff;padding:12px 18px;border-radius:12px;margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                  <span style="font-size:18px;font-weight:900;color:#ffffff;">🔬 Stage-0 Robotics Data Auditor</span>
+                  <span style="font-size:12px;color:#99f6e4;background:rgba(20,184,166,0.16);border:1px solid rgba(45,212,191,0.35);padding:2px 9px;border-radius:999px;font-weight:700;">Zero Video Downloads · 3s Audit · equifuse v0.3.1</span>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <a href="https://dataclue.app" target="_blank" style="background:#ffffff;color:#0f172a;text-decoration:none;padding:10px 16px;border-radius:9px;font-weight:800;font-size:13px;">🚀 Get Curated Robot Data (dataclue.app)</a>
-                  <a href="https://github.com/OpenFindings/equifuse" target="_blank" style="background:rgba(255,255,255,0.14);color:#ffffff;border:1px solid rgba(255,255,255,0.35);text-decoration:none;padding:10px 14px;border-radius:9px;font-weight:700;font-size:13px;">⭐ GitHub: equifuse</a>
+                  <a href="https://dataclue.app" target="_blank" style="background:#14b8a6;color:#042f2e;text-decoration:none;padding:6px 13px;border-radius:8px;font-weight:800;font-size:12px;">🚀 Curated Data (dataclue.app)</a>
+                  <a href="https://github.com/OpenFindings/equifuse" target="_blank" style="background:rgba(255,255,255,0.10);color:#f8fafc;border:1px solid rgba(255,255,255,0.22);text-decoration:none;padding:6px 12px;border-radius:8px;font-weight:700;font-size:12px;">⭐ GitHub: equifuse</a>
                 </div>
               </div>
             </div>
@@ -570,19 +641,19 @@ def build_demo() -> gr.Blocks:
         )
 
         with gr.Tabs():
-            # TAB 1: Live HuggingFace Zero-Video Auditor
-            with gr.Tab("⚡ Audit Any HuggingFace LeRobot Dataset (3s, Zero Video)"):
-                with gr.Row():
+            # TAB 1: Live HuggingFace Zero-Video Auditor (Instantly Populated!)
+            with gr.Tab("⚡ Audit Any HuggingFace LeRobot Dataset (3s)"):
+                with gr.Row(equal_height=True):
                     preset_dd = gr.Dropdown(
                         choices=list(PRESETS.keys()),
                         value="Stanford RoboCook (Real · 63% Static Trap!)",
-                        label="1-Click Famous Benchmark Presets",
+                        label="1-Click Benchmark Presets",
                         scale=2,
                     )
                     repo_in = gr.Textbox(value="lerobot/stanford_robocook", label="HuggingFace Dataset Repo ID", scale=2)
-                    run_btn = gr.Button("🔍 Run 3-Second Zero-Video Audit", variant="primary", scale=1)
+                    run_btn = gr.Button("🔍 Audit in 3s (Zero Video)", variant="primary", scale=1)
 
-                with gr.Accordion("Advanced Coordinate & Gated-Repo Options", open=False):
+                with gr.Accordion("⚙️ Advanced Coordinate & Gated-Repo Options", open=False):
                     with gr.Row():
                         col_in = gr.Textbox(value="observation.state", label="Cartesian EE State Column")
                         slice_in = gr.Textbox(value="0:3", label="3D Meter XYZ Slice (start:end)")
@@ -591,13 +662,15 @@ def build_demo() -> gr.Blocks:
 
                 preset_dd.change(_apply_preset, inputs=[preset_dd], outputs=[repo_in, col_in, slice_in, shards_in])
 
-                hf_cards = gr.HTML()
-                hf_plot = gr.Plot(label="Stage-0 Motion Profile & Curation Lift")
-                hf_advice = gr.Markdown()
-                with gr.Row():
-                    hf_csv = gr.File(label="Download Curated Episode Ranking (.csv)")
-                    hf_json = gr.File(label="Download Full Stage-0 JSON Report (.json)")
-                hf_table = gr.Dataframe(label="Top-50 Ranked Episodes (Highest Motion Quality q First)", interactive=False)
+                hf_cards = gr.HTML(value=def_cards)
+                hf_plot = gr.Plot(value=def_fig, show_label=False)
+                hf_advice = gr.Markdown(value=def_advice)
+                with gr.Accordion("📥 Export Curated Episode Ranking (.csv) & Full JSON Report", open=False):
+                    with gr.Row():
+                        hf_csv = gr.File(value=def_csv, label="Curated Episode Ranking (.csv)")
+                        hf_json = gr.File(value=def_json, label="Full Stage-0 JSON Report (.json)")
+                with gr.Accordion("📋 View Top-50 Ranked Episodes (Highest Motion Quality q First)", open=False):
+                    hf_table = gr.Dataframe(value=def_df, interactive=False)
 
                 run_btn.click(
                     run_hf_audit,
@@ -605,10 +678,10 @@ def build_demo() -> gr.Blocks:
                     outputs=[hf_cards, hf_plot, hf_advice, hf_table, hf_csv, hf_json],
                 )
 
-            # TAB 2: Private File Upload
-            with gr.Tab("🔒 Audit Your Own Private File (.parquet / .npz)"):
+            # TAB 2: Private File Upload (Clean — hides empty result boxes until run!)
+            with gr.Tab("🔒 Audit Private File (.parquet / .npz)"):
                 gr.Markdown(
-                    "Upload a single LeRobot `.parquet` trajectory shard or `.npz` file (`ee_pos` / `state` in **meters**). "
+                    "Drop a single LeRobot `.parquet` trajectory shard or `.npz` file (`ee_pos` / `state` in **meters**). "
                     "**100% ephemeral in-memory processing** — files are never saved or shared."
                 )
                 with gr.Row():
@@ -620,20 +693,22 @@ def build_demo() -> gr.Blocks:
                         priv_wrist = gr.Radio(["Yes", "No (Fixed Camera Only)", "Unknown"], value="No (Fixed Camera Only)", label="Physical Wrist Camera?")
                         priv_btn = gr.Button("🔬 Audit Private File", variant="primary")
 
-                priv_cards = gr.HTML()
-                priv_plot = gr.Plot()
-                priv_advice = gr.Markdown()
-                priv_csv = gr.File(label="Download Curated Episode CSV (filter `curated_top25_flag == True`)")
-                priv_table = gr.Dataframe(label="Top-50 Ranked Episodes", interactive=False)
+                with gr.Column(visible=False) as priv_results_col:
+                    priv_cards = gr.HTML()
+                    priv_plot = gr.Plot(show_label=False)
+                    priv_advice = gr.Markdown()
+                    with gr.Accordion("📥 Download Curated Episode CSV & Top-50 Table", open=False):
+                        priv_csv = gr.File(label="Curated Episode CSV (filter `curated_top25_flag == True`)")
+                        priv_table = gr.Dataframe(label="Top-50 Ranked Episodes", interactive=False)
 
                 priv_btn.click(
-                    run_private_file_audit,
+                    _run_private_with_visibility,
                     inputs=[priv_file, priv_fps, priv_col, priv_slice, priv_wrist],
-                    outputs=[priv_cards, priv_plot, priv_advice, priv_table, priv_csv],
+                    outputs=[priv_results_col, priv_cards, priv_plot, priv_advice, priv_table, priv_csv],
                 )
 
             # TAB 3: 14-Dataset LeRobot Leaderboard
-            with gr.Tab("🏆 14-Dataset LeRobot Leaderboard (23,337 Eps)"):
+            with gr.Tab("🏆 14-Dataset LeRobot Leaderboard"):
                 gr.Markdown(
                     "### Complete 14-Dataset HuggingFace LeRobot Stillness Tax Leaderboard (`23,337` episodes · `3.62M` frames · `83.1 h`)\n"
                     "Every row is audited strictly in verified **3D Cartesian meters** over a **1.6 s** horizon (zero unit mixing). "
@@ -646,7 +721,7 @@ def build_demo() -> gr.Blocks:
                     gr.Image(value=str(ASSETS_DIR / "fig_lerobot_curation_and_risk_matrix.png"), label="Stage-0 Curation Lift & Wrist-Cam Risk Matrix", interactive=False)
 
             # TAB 4: RoboCap-10k 50.75M-Frame Audit (Paper 12)
-            with gr.Tab("🌍 RoboCap-10k 50M-Frame Audit & Shard Guide (Paper 12)"):
+            with gr.Tab("🌍 RoboCap-10k 50M-Frame Audit"):
                 gr.Markdown(
                     "### Independent Stage-0 Audit of `groundedsi/RoboCap-10k` (`65,572` episodes · `50.75M` frames · `475.8 h` · `803` devices)\n"
                     "Full paper: **[OpenFindings Paper 12 (`or:2026:ea78fb95`)](https://openfindings.org/papers/or:2026:ea78fb95)** · "
