@@ -15,6 +15,13 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+try:
+    import spaces  # Must be imported before torch on HuggingFace ZeroGPU
+    _gpu_decorator = spaces.GPU(duration=30)
+except Exception:
+    def _gpu_decorator(fn):
+        return fn
+
 import gradio as gr
 import matplotlib
 matplotlib.use("Agg")
@@ -24,6 +31,11 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 from huggingface_hub import HfApi, hf_hub_download
+
+try:
+    import torch
+except Exception:
+    torch = None
 
 BASE_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = BASE_DIR / "assets"
@@ -52,6 +64,7 @@ PRESETS: Dict[str, Tuple[str, str, str, int]] = {
 }
 
 
+@_gpu_decorator
 def _score_episodes(
     episodes: List[np.ndarray],
     fps: float,
@@ -61,16 +74,17 @@ def _score_episodes(
     large_thresh_m: float = 0.08,
     static_penalty: float = 0.75,
 ) -> Tuple[Dict[str, Any], pd.DataFrame, np.ndarray]:
-    """Exact Paper 10 / equifuse Stage-0 metric over a 1.6 s Cartesian meter horizon."""
+    """Exact Paper 10 / equifuse Stage-0 metric over a 1.6 s Cartesian meter horizon (ZeroGPU accelerated)."""
     horizon = max(1, int(round(horizon_s * fps)))
     stride = max(1, int(round(fps / 5.0)))
+    use_cuda = (torch is not None) and torch.cuda.is_available()
 
     ep_rows: List[Dict[str, Any]] = []
     all_disps: List[np.ndarray] = []
     total_frames = 0
 
     for ei, arr in enumerate(episodes):
-        ep = np.asarray(arr, dtype=np.float64)
+        ep = np.asarray(arr, dtype=np.float32)
         if ep.ndim == 2 and ep.shape[1] >= 3:
             ep = ep[:, None, :3]
         elif ep.ndim == 3 and ep.shape[2] >= 3:
@@ -88,20 +102,35 @@ def _score_episodes(
             })
             continue
 
-        idx = np.arange(0, T - horizon, stride)
-        d = np.linalg.norm(ep[idx + horizon] - ep[idx], axis=-1).reshape(-1)
-        d = d[np.isfinite(d)]
-        if d.size == 0:
-            continue
+        if use_cuda:
+            t_ep = torch.from_numpy(np.ascontiguousarray(ep)).to("cuda", non_blocking=True)
+            t_idx = torch.arange(0, T - horizon, stride, device="cuda")
+            t_d = torch.linalg.norm(t_ep[t_idx + horizon] - t_ep[t_idx], dim=-1).reshape(-1)
+            t_d = t_d[torch.isfinite(t_d)]
+            if t_d.numel() == 0:
+                continue
+            d5 = float((t_d < dead_thresh_m).float().mean().item())
+            st = float((t_d < static_thresh_m).float().mean().item())
+            lg = float((t_d >= large_thresh_m).float().mean().item())
+            mean_cm = float(t_d.mean().item() * 100.0)
+            d = t_d.cpu().numpy().astype(np.float64)
+        else:
+            idx = np.arange(0, T - horizon, stride)
+            d = np.linalg.norm(ep[idx + horizon].astype(np.float64) - ep[idx].astype(np.float64), axis=-1).reshape(-1)
+            d = d[np.isfinite(d)]
+            if d.size == 0:
+                continue
+            d5 = float((d < dead_thresh_m).mean())
+            st = float((d < static_thresh_m).mean())
+            lg = float((d >= large_thresh_m).mean())
+            mean_cm = float(d.mean() * 100.0)
+
         all_disps.append(d)
-        d5 = float((d < dead_thresh_m).mean())
-        st = float((d < static_thresh_m).mean())
-        lg = float((d >= large_thresh_m).mean())
         q = float(lg - static_penalty * st)
         ep_rows.append({
             "episode_idx": ei, "n_frames": T, "duration_s": round(dur_s, 2),
             "dead_5mm": round(d5, 4), "static_2cm": round(st, 4), "large_8cm": round(lg, 4),
-            "mean_disp_cm": round(float(d.mean() * 100.0), 2), "quality_q": round(q, 4),
+            "mean_disp_cm": round(mean_cm, 2), "quality_q": round(q, 4),
         })
 
     if not all_disps or not ep_rows:
