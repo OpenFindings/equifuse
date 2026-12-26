@@ -5,13 +5,25 @@
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-brightgreen.svg)](pyproject.toml)
 [![Open In Colab: SmolVLA x LIBERO](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/OpenFindings/equifuse/blob/main/examples/colab_smolvla_libero_equifuse.ipynb)
 [![Open In Colab: ACT x ALOHA](https://img.shields.io/badge/Colab-ACT%20%C3%97%20ALOHA%20Insertion-F9AB00?logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/OpenFindings/equifuse/blob/main/examples/colab_act_aloha_insertion_equifuse.ipynb)
+[![HF Space: Live 3s Stage-0 Auditor](https://img.shields.io/badge/🤗%20Live%20Space-Stage--0%20Data%20Auditor-0f766e.svg)](https://huggingface.co/spaces/dataclue-ai/stage0-robotics-data-auditor)
 [![HF Model: 90% SmolVLA-EquiFuse](https://img.shields.io/badge/🤗%20Model-smolvla--libero--equifuse%20(90%25)-yellow.svg)](https://huggingface.co/dataclue-ai/smolvla-libero-object-equifuse)
-[![Papers 8-11: OpenFindings](https://img.shields.io/badge/Papers%208--11-OpenFindings-orange.svg)](https://openfindings.org/papers/or:2026:b712dd79)
+[![Papers 8-12: OpenFindings](https://img.shields.io/badge/Papers%208--12-OpenFindings-orange.svg)](https://openfindings.org/papers/or:2026:ea78fb95)
 [![Powered by dataclue.app](https://img.shields.io/badge/Datasets%20%26%20SDK-dataclue.app-purple.svg)](https://dataclue.app)
 
 > **Replace physical moving wrist cameras & 6-axis force/torque sensors with ZERO extra hardware at deployment — even under 100% static occlusion via Active Head + Live-Pose Software Eye-in-Hand — in 5 lines of PyTorch.**
 
-Backed by an **11-study empirical program** ([Paper 8: EquiFuse (`or:2026:ddb2ff7c`)](https://openfindings.org/papers/or:2026:ddb2ff7c) | [Paper 9: EquiFuse v2 (`or:2026:96e53aa9`)](https://openfindings.org/papers/or:2026:96e53aa9) | [Paper 10: Effective Scaling Law (`or:2026:ef7643df`)](https://openfindings.org/papers/or:2026:ef7643df) | [Paper 11: Active EquiFuse (`or:2026:b712dd79`)](https://openfindings.org/papers/or:2026:b712dd79) | [Flagship Monograph (`or:2026:898944d5`)](https://openfindings.org/papers/or:2026:898944d5)) by **Ada Mao ([dataclue.app](https://dataclue.app))** & **Google Gemini4 Neon**.
+Backed by a **12-study empirical program** ([Paper 8: EquiFuse (`or:2026:ddb2ff7c`)](https://openfindings.org/papers/or:2026:ddb2ff7c) | [Paper 9: EquiFuse v2 (`or:2026:96e53aa9`)](https://openfindings.org/papers/or:2026:96e53aa9) | [Paper 10: Effective Scaling Law (`or:2026:ef7643df`)](https://openfindings.org/papers/or:2026:ef7643df) | [Paper 11: Active EquiFuse (`or:2026:b712dd79`)](https://openfindings.org/papers/or:2026:b712dd79) | [Paper 12: RoboCap-10k 50M-Frame Audit (`or:2026:ea78fb95`)](https://openfindings.org/papers/or:2026:ea78fb95) | [Flagship Monograph (`or:2026:898944d5`)](https://openfindings.org/papers/or:2026:898944d5)) by **Ada Mao ([dataclue.app](https://dataclue.app))** & **Google Gemini4 Neon**.
+
+---
+
+## NEW: Real-World Factory Demo — Zero-Hardware Virtual Dual-Wrist Cameras on `RoboCap-10k`
+
+Real unscripted industrial footage from [`groundedsi/RoboCap-10k`](https://huggingface.co/datasets/groundedsi/RoboCap-10k) (`shard-0173`, our #1 highest-purity shard in Paper 12) — **ZERO training, ZERO physical wrist cameras**: `EquiFuse` projects each frame's metric 3D hands (`FLU` rig coordinates) into two depth-adaptive **28 cm physical-FoV virtual eye-in-hand streams** across motorcycle repair, industrial sewing, high-rise rebar tying, commercial kitchen dough prep, and pneumatic stapling.
+
+![Real-World RoboCap-10k EquiFuse Virtual Dual-Wrist Demo](assets/equifuse_robocap10k_demo.gif)
+
+- **Try the Live 3-Second Robotics Data Auditor (Free ZeroGPU Space):** [huggingface.co/spaces/dataclue-ai/stage0-robotics-data-auditor](https://huggingface.co/spaces/dataclue-ai/stage0-robotics-data-auditor)
+- **Download Our 65,572-Episode RoboCap-10k Stage-0 Quality Index:** [huggingface.co/datasets/dataclue-ai/RoboCap-10k-Stage0-Index](https://huggingface.co/datasets/dataclue-ai/RoboCap-10k-Stage0-Index)
 
 ---
 
