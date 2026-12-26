@@ -18,7 +18,7 @@ Backed by a **12-study empirical program** ([Paper 8: EquiFuse (`or:2026:ddb2ff7
 
 ## NEW: Real-World Factory Demo — Zero-Hardware Virtual Dual-Wrist Cameras on `RoboCap-10k`
 
-Real unscripted industrial footage from [`groundedsi/RoboCap-10k`](https://huggingface.co/datasets/groundedsi/RoboCap-10k) (`shard-0173`, our #1 highest-purity shard in Paper 12) — **ZERO training, ZERO physical wrist cameras**: `EquiFuse` projects each frame's metric 3D hands (`FLU` rig coordinates) into two depth-adaptive **28 cm physical-FoV virtual eye-in-hand streams** across motorcycle repair, industrial sewing, high-rise rebar tying, commercial kitchen dough prep, and pneumatic stapling.
+Real unscripted industrial footage from [`groundedsi/RoboCap-10k`](https://huggingface.co/datasets/groundedsi/RoboCap-10k) (`shard-0173`, our #1 highest-purity shard in Paper 12) — **ZERO training, ZERO physical wrist cameras**: `EquiFuse` projects each frame's metric 3D hands (`FLU` rig coordinates via Kannala–Brandt fisheye geometry) into two depth-adaptive **28 cm physical-FoV virtual eye-in-hand streams** across motorcycle repair, industrial sewing, commercial kitchen dough prep, and pneumatic stapling.
 
 ![Real-World RoboCap-10k EquiFuse Virtual Dual-Wrist Demo](assets/equifuse_robocap10k_demo.gif)
 
